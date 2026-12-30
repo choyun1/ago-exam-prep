@@ -642,6 +642,11 @@
           h("div", {}, h("dt", {}, "Pass"), h("dd", {}, L.pass)),
           h("div", {}, h("dt", {}, "Eligibility"), h("dd", {}, L.eligibility)),
         ),
+        cite(
+          "Source",
+          REQUIREMENTS.title + ", " + REQUIREMENTS.logistics,
+          " (checked " + REQUIREMENTS.logisticsChecked.split(",")[0] + ")",
+        ),
       ),
     );
     main.append(
@@ -778,12 +783,14 @@
       cursor = end;
     });
     main.append(h("section", { class: "plan-sec" }, h("h3", {}, "Phases"), tl));
-    if (level !== "SPC" && level !== "FAGO")
+    // SPC is one sitting with no sections; the other exams give credit for sections passed in the last five years
+    // (Requirements for 2027, Repeated attempts)
+    if (level !== "SPC")
       main.append(
         h(
           "p",
           { class: "note" },
-          "Applications for the June 2027 exams open Jan. 1 and close Apr. 1, 2027. You can sit one section in 2027 and the other later; passed sections count for five years.",
+          L.deadline + ". You can sit one section now and the other later; passed sections count for five years.",
         ),
       );
 

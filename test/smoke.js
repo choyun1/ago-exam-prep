@@ -67,6 +67,11 @@ for (const L of AGO_LEVELS.LEVELS) if (!L.eligibility) problems.push(L.id + " ha
 for (const L of AGO_LEVELS.LEVELS)
   if (!/^https:\/\//.test(L.agoPage || "")) problems.push(L.id + " has no agoPage link");
 
+// the exam dates, fees and pass marks name where they come from and when they were last checked there
+if (!AGO_LEVELS.REQUIREMENTS.logistics) problems.push("REQUIREMENTS.logistics names no source for dates and fees");
+if (!/^\d{4}-\d{2}-\d{2}, \S/.test(AGO_LEVELS.REQUIREMENTS.logisticsChecked || ""))
+  problems.push('REQUIREMENTS.logisticsChecked should read "YYYY-MM-DD, <who>, ..."');
+
 // every generator cites the rules it applies
 for (const k of Object.keys(G)) if (!Gen.SRC[k]) problems.push("generator " + k + " has no entry in Gen.SRC");
 

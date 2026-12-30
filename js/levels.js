@@ -1,6 +1,7 @@
 /* 2027 AGO certification structure (from "AGO Professional Certification Requirements for 2027", TAO July 2026),
  * with study guidance and links to the generators that produce practice for each item.
- * Each level: agoPage (the AGO's resources page for that level), examDate (YYYY-MM-DD, drives the countdown and study plan), display text (date, deadline, fee, where, pass),
+ * Each level: agoPage (the AGO's resources page for that level), examDate (YYYY-MM-DD, drives the countdown and study plan), display text (date, deadline, fee, where, pass;
+ * sourced as REQUIREMENTS.logistics says),
  * and sections of items. Each item: id and points as in the requirements, kind (rep, service, keyboard, ear, written,
  * knowledge, choir), guide (study advice), and optionally gen: [generator name in js/generators.js, options] plus alt
  * (other options the "New exercise" button rotates through) or topics (question-bank topics for knowledge items). */
@@ -95,7 +96,7 @@
       ]
     },
     {
-      id: "FAGO", agoPage: "https://old.agohq.org/fellowship-certification/", examDate: "2027-06-03", name: "Fellowship", short: "FAGO", date: "Thu., June 3 – Fri., June 4, 2027", deadline: "AAGO must be earned at least a year earlier", fee: "$475 (section $300)",
+      id: "FAGO", agoPage: "https://old.agohq.org/fellowship-certification/", examDate: "2027-06-03", name: "Fellowship", short: "FAGO", date: "Thu., June 3 – Fri., June 4, 2027", deadline: "Application Jan. 1 – Apr. 1, 2027", fee: "$475 (section $300)",
       where: "Practical at a designated exam center with two examiners; written at any chapter.", eligibility: "The AAGO (or ARCO/ARCCO) must be held at least a year before this exam.", pass: "More than 50% on every item and more than 70% per section.",
       sections: [
         { name: "Section 1: Practical", items: [
@@ -148,7 +149,10 @@
   const REQUIREMENTS = {
     title: "AGO Professional Certification Requirements for 2027",
     pub: "The American Organist, July 2026",
-    url: "https://www.agohq.org/common/Uploaded%20files/Website%20Files/2026/2026-27%20AGO%20Professional%20Certification%20Requirements_.pdf"
+    url: "https://www.agohq.org/common/Uploaded%20files/Website%20Files/2026/2026-27%20AGO%20Professional%20Certification%20Requirements_.pdf",
+    // where each level's date, deadline, fee, pass and eligibility text comes from, and who last checked it there
+    logistics: "p. 1: Examination dates, Examination fees, Eligibility, Grading policy, Repeated attempts",
+    logisticsChecked: "2026-12-30, Claude, against the PDF at the url above"
   };
 
   // AGO web pages, shown on the Exam items and Study plan views. Each level's own resources page is its agoPage above.
