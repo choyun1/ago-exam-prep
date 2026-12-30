@@ -62,6 +62,82 @@ for (const [L, mix] of Object.entries(AGO_LEVELS.DAILY)) {
   for (const [d] of mix.drills) if (!D[d]) problems.push("DAILY." + L + " uses drill " + d + ", which doesn't exist");
 }
 
+// a level's quiz asks only drills that train one of that level's written or ear items, as each drill's `trains` names
+// them ("CAGO C9; AAGO A10 (dictation)": level, then item ids)
+const quizKinds = new Set(["ear", "written", "knowledge"]);
+for (const level of AGO_LEVELS.LEVELS) {
+  const mix = AGO_LEVELS.DAILY[level.id];
+  if (!mix) continue;
+  const quizItems = new Set(
+    level.sections.flatMap((section) =>
+      section.items.filter((item) => quizKinds.has(item.kind)).map((item) => item.id),
+    ),
+  );
+  for (const [drillName] of mix.drills) {
+    if (!D[drillName]) continue;
+    const trains = D[drillName](Theory.rng(1)).trains.replace(/\([^)]*\)/g, "");
+    const named = trains
+      .split(";")
+      .map((part) => part.trim().split(/[\s,]+/))
+      .filter(([levelId]) => levelId === level.id)
+      .flatMap(([, ...itemIds]) => itemIds);
+    if (!named.some((itemId) => quizItems.has(itemId)))
+      problems.push(
+        "DAILY." + level.id + " uses drill " + drillName + ", which trains none of its written or ear items",
+      );
+  }
+}
+
+// every question can be reached: its topic is in some level's daily quiz or some exam item's practice questions
+const reachable = new Set(
+  Object.values(AGO_LEVELS.DAILY)
+    .filter(Boolean)
+    .flatMap((mix) => mix.facts.map(([topic]) => topic))
+    .concat(
+      AGO_LEVELS.LEVELS.flatMap((level) => level.sections.flatMap((s) => s.items.flatMap((item) => item.topics || []))),
+    ),
+);
+for (const topic of topics) if (!reachable.has(topic)) problems.push("no quiz or exam item uses the topic " + topic);
+
+// the counts the README and index.html give readers match the app
+{
+  const fs = require("fs");
+  const path = require("path");
+  const readme = fs.readFileSync(path.join(__dirname, "../README.md"), "utf8");
+  const indexHtml = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+  const items = AGO_LEVELS.LEVELS.flatMap((level) => level.sections.flatMap((section) => section.items));
+  const generated = items.filter((item) => item.gen).length;
+  const expect = (text, file, what) => {
+    if (!text) problems.push(file + " no longer states " + what + "; update this check");
+  };
+  const bank = readme.match(/a bank of (\d+) knowledge questions/);
+  expect(bank, "README.md", "the size of the question bank");
+  if (bank && +bank[1] !== AGO_FACTS.length)
+    problems.push("README.md says " + bank[1] + " knowledge questions; js/facts.js has " + AGO_FACTS.length);
+  const readmeItems = readme.match(/For the (\d+) items that can be generated/);
+  expect(readmeItems, "README.md", "how many items can be generated");
+  if (readmeItems && +readmeItems[1] !== generated)
+    problems.push("README.md says " + readmeItems[1] + " generated items; js/levels.js has " + generated);
+  const tagline = indexHtml.match(/exercises for (\d+) of the (\d+) items/);
+  expect(tagline, "index.html", "how many items can be generated");
+  if (tagline && (+tagline[1] !== generated || +tagline[2] !== items.length))
+    problems.push(
+      "index.html says " +
+        tagline[1] +
+        " of " +
+        tagline[2] +
+        " items; js/levels.js has " +
+        generated +
+        " of " +
+        items.length,
+    );
+  const quizLength = readme.match(/a daily quiz of (\d+) questions/);
+  const appQuizLength = fs.readFileSync(path.join(__dirname, "../js/app.js"), "utf8").match(/const QUIZ_LEN = (\d+);/);
+  expect(quizLength, "README.md", "the quiz length");
+  if (quizLength && appQuizLength && quizLength[1] !== appQuizLength[1])
+    problems.push("README.md says " + quizLength[1] + " questions a quiz; js/app.js has " + appQuizLength[1]);
+}
+
 // every level links its AGO resources page and says who may take it
 for (const L of AGO_LEVELS.LEVELS) if (!L.eligibility) problems.push(L.id + " has no eligibility");
 for (const L of AGO_LEVELS.LEVELS)

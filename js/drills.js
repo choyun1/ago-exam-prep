@@ -1,5 +1,6 @@
 /* Auto-graded drill generators for the daily quiz. Each returns
- * { topic, kind, q, choices, answer, explain, abc?, audio? } with the correct choice at index `answer`. */
+ * { topic, kind, q, choices, answer, explain, src, trains, abc?, audio? } with the correct choice at index `answer`.
+ * src (the rule the answer comes from) and trains (the 2027 exam items it supports) are added from SRC at the end. */
 (function (root) {
   "use strict";
   const T = root.Theory,
@@ -24,70 +25,11 @@
         extra || {},
       ),
     );
+  // "Trumpet in B♭" becomes "trumpet in B♭" in the middle of a sentence; toLowerCase would also lower the B♭
+  const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+  // "a" or "an" before a word, by its first letter (good enough for the instrument and cadence names used here)
+  const withArticle = (word) => (/^[aeiou]/i.test(word) ? "an " : "a ") + word;
   const D = {};
-
-  D.keySignature = function (r) {
-    const mode = r.pick(["major", "minor"]);
-    const [letter, alteration] = r.pick(T.KEY_LIST[mode]);
-    const key = T.mkKey(letter, alteration, mode);
-    const abc = "X:1\nM:none\nL:1/4\nK:" + H.abcKey(key) + "\nx4|]\n";
-    const correct = T.keyShort(key);
-    const others = T.KEY_LIST[mode]
-      .map(([otherLetter, otherAlteration]) => T.keyShort(T.mkKey(otherLetter, otherAlteration, mode)))
-      .filter((keyName) => keyName !== correct);
-    const choiceSet = multipleChoice(r, correct, others);
-    return {
-      topic: "theory",
-      kind: "Key signatures",
-      q: "Which " + mode + " key has this signature?",
-      abc,
-      ...choiceSet,
-      explain: correct + " has " + Math.abs(T.sigCount(key)) + (T.sigCount(key) >= 0 ? " sharp(s)." : " flat(s)."),
-    };
-  };
-
-  D.interval = function (r) {
-    const names = ["m2", "M2", "m3", "M3", "P4", "A4", "d5", "P5", "m6", "M6", "m7", "M7"];
-    for (;;) {
-      const low = { L: r.int(7), a: r.pick([0, 0, 0, 1, -1]), o: 4 };
-      const intervalName = r.pick(names);
-      const [ds, ss] = T.INTERVALS[intervalName];
-      const high = T.transposeNote(low, ds, ss);
-      if (Math.abs(high.a) > 1) continue;
-      const key = T.mkKey("C", 0, "major");
-      const abc = H.renderABC({
-        key,
-        meter: "none",
-        staves: [
-          {
-            clef: "treble",
-            voices: [
-              {
-                id: "X",
-                events: [
-                  { n: low, dur: 4 },
-                  { n: high, dur: 4 },
-                ],
-              },
-            ],
-          },
-        ],
-      });
-      const choiceSet = multipleChoice(
-        r,
-        T.INTERVAL_NAMES[intervalName],
-        names.map((x) => T.INTERVAL_NAMES[x]),
-      );
-      return {
-        topic: "theory",
-        kind: "Intervals",
-        q: "Name the interval.",
-        abc,
-        ...choiceSet,
-        explain: T.name(low) + " up to " + T.name(high) + " is a " + T.INTERVAL_NAMES[intervalName] + ".",
-      };
-    }
-  };
 
   D.figuredToRoman = function (r) {
     const key = Gen.randomKey(r, { maxAcc: 4, minorP: 0.45 });
@@ -131,106 +73,14 @@
       abc,
       ...choiceSet,
       explain:
-        "Bass " +
+        "The bass " +
         T.name(bass) +
-        (figs.length ? " with " + figs.join("/") : " with no figure (root-position triad)") +
-        " = " +
+        (figs.length ? " with " + figs.join("/") : " with no figure (a root-position triad)") +
+        " is " +
         chord.sym +
-        ": " +
+        ", spelled " +
         chord.tones.map(T.pcName).join("–") +
         ".",
-    };
-  };
-
-  D.clefReading = function (r) {
-    const clef = r.pick([
-      ["alto", "alto"],
-      ["tenor", "tenor"],
-      ["alto1", "soprano"],
-    ]);
-    const key = T.mkKey("C", 0, "major");
-    const base = clef[0] === "alto1" ? 4 * 7 : clef[0] === "alto" ? 3 * 7 + 3 : 3 * 7 + 1;
-    const step = base + r.int(10);
-    const n = T.fromDia(step, 0);
-    const abc = oneNote(key, n, clef[0]);
-    const correct = T.name(n, true);
-    const others = [-2, -1, 1, 2, 7, -7].map((offset) => T.name(T.fromDia(step + offset, 0), true));
-    const choiceSet = multipleChoice(r, correct, others);
-    return {
-      topic: "theory",
-      kind: "C clefs",
-      q: "Name this note in the " + clef[1] + " clef (middle C = C4).",
-      abc,
-      ...choiceSet,
-      explain:
-        "In the " +
-        clef[1] +
-        " clef, middle C sits on the " +
-        (clef[0] === "alto1" ? "bottom line" : clef[0] === "alto" ? "middle line" : "fourth line") +
-        ".",
-    };
-  };
-
-  D.transposeKey = function (r) {
-    const key = Gen.randomKey(r, { maxAcc: 4, minorP: 0.3 });
-    const opts = [
-      ["up a major 2nd", 2],
-      ["down a minor 2nd", -1],
-      ["up a minor 2nd", 1],
-      ["down a major 2nd", -2],
-      ["up a minor 3rd", 3],
-      ["down a major 3rd", -4],
-    ];
-    const [label, semis] = r.pick(opts);
-    const transposed = Gen.transposeChoice(key, semis);
-    const correct = T.keyShort(transposed.k);
-    const others = [-2, -1, 1, 2, 3, -3]
-      .filter((offset) => offset !== semis)
-      .map((offset) => T.keyShort(Gen.transposeChoice(key, offset).k));
-    const choiceSet = multipleChoice(r, correct, others);
-    return {
-      topic: "theory",
-      kind: "Transposition",
-      q: "A passage in " + T.keyShort(key) + " is transposed " + label + ". What is the new key?",
-      ...choiceSet,
-      explain:
-        correct +
-        " (" +
-        Math.abs(T.sigCount(transposed.k)) +
-        " accidental" +
-        (Math.abs(T.sigCount(transposed.k)) === 1 ? "" : "s") +
-        " in the signature).",
-    };
-  };
-
-  D.keyRelations = function (r) {
-    const key = Gen.randomKey(r, { maxAcc: 5 });
-    const relation = r.pick(["dominant", "subdominant", "relative"]);
-    const target =
-      relation === "dominant"
-        ? T.dominantKey(key)
-        : relation === "subdominant"
-          ? T.subdominantKey(key)
-          : key.mode === "major"
-            ? T.relMinor(key)
-            : T.relMajor(key);
-    const correct = T.keyShort(target);
-    const others = [
-      T.dominantKey(key),
-      T.subdominantKey(key),
-      key.mode === "major" ? T.relMinor(key) : T.relMajor(key),
-      T.transposeKey(key, 1, 2),
-      T.transposeKey(target, 0, 0),
-    ]
-      .map((k) => T.keyShort(k))
-      .concat([T.keyShort({ t: target.t, mode: target.mode === "major" ? "minor" : "major" })]);
-    const choiceSet = multipleChoice(r, correct, others);
-    return {
-      topic: "theory",
-      kind: "Key relationships",
-      q: "What is the " + relation + " key of " + T.keyShort(key) + "?",
-      ...choiceSet,
-      explain: "The " + relation + " of " + T.keyShort(key) + " is " + correct + ".",
     };
   };
 
@@ -253,9 +103,18 @@
       return {
         topic: "chant",
         kind: "Chant modes",
-        q: "Mode " + number + ": what are its final and reciting tone (dominant)?",
+        q: "What are the final and the reciting tone (dominant) of mode " + number + "?",
         ...multipleChoice(r, correct, others),
-        explain: "Mode " + number + " is " + modeName + ": final " + final + ", reciting tone " + reciting + ".",
+        explain:
+          "Mode " +
+          number +
+          " is " +
+          modeName +
+          ", with its final on " +
+          final +
+          " and its reciting tone on " +
+          reciting +
+          ".",
       };
     }
     if (kind === 1) {
@@ -269,7 +128,7 @@
           correct,
           MODES.map((x) => "Mode " + x[0]),
         ),
-        explain: modeName + ".",
+        explain: "The chant is in " + modeName + ".",
       };
     }
     const correct = modeName.split(" ")[0];
@@ -282,7 +141,12 @@
         correct,
         MODES.map((x) => x[3].split(" ")[0]),
       ),
-      explain: "Mode " + number + " = " + modeName + ". Odd-numbered modes are authentic, even-numbered plagal.",
+      explain:
+        "Mode " +
+        number +
+        " is " +
+        modeName +
+        ". The odd-numbered modes are authentic and the even-numbered ones plagal.",
     };
   };
 
@@ -309,7 +173,7 @@
           stop[1],
           STOPS.map((x) => x[1]),
         ),
-        explain: stop[0] + " = " + stop[1] + ", sounding the " + stop[2] + " above 8′ pitch.",
+        explain: "A " + stop[0] + " speaks at " + stop[1] + ", sounding the " + stop[2] + " above 8′ pitch.",
       };
     }
     if (kind === 1) {
@@ -323,7 +187,7 @@
           stop[2],
           STOPS.map((x) => x[2]),
         ),
-        explain: stop[1] + " sounds the " + stop[2] + ".",
+        explain: "A rank at " + stop[1] + " sounds the " + stop[2] + ".",
       };
     }
     const pairs = [
@@ -337,7 +201,7 @@
       kind: "Registration",
       q: "Which ranks make up a " + pair[0] + "?",
       ...multipleChoice(r, pair[1], ["8′ 4′ 2⅔′ 2′ 1⅗′", "2⅔′ 1⅗′", "8′ 4′ 2′ 1′", "4′ 2⅔′ 2′", "2⅔′ 2′ 1⅓′"]),
-      explain: pair[0] + ": " + pair[1] + ".",
+      explain: "A " + pair[0] + " is made of the ranks " + pair[1] + ".",
     };
   };
 
@@ -373,7 +237,7 @@
     return {
       topic: "orchestration",
       kind: "Orchestral transposition",
-      q: "A " + inst + " plays written " + T.name(written, true) + ". What pitch sounds?",
+      q: withArticle(inst).replace(/^a/, "A") + " plays written " + T.name(written, true) + ". What pitch sounds?",
       ...multipleChoice(r, correct, others),
       explain: "The " + inst + " sounds " + direction + " than written.",
     };
@@ -393,8 +257,8 @@
         abc,
         ...multipleChoice(r, tonal ? "Tonal" : "Real", ["Tonal", "Real"], 2),
         explain: tonal
-          ? "The head of the subject contains ^5, which is answered by ^1 to keep the tonic: tonal answer."
-          : "The head stays on ^1 without stressing ^5, so the answer is an exact transposition to the dominant: real answer.",
+          ? "The head of the subject contains ^5, which is answered by ^1 to keep the tonic, so the answer is tonal."
+          : "The head stays on ^1 without stressing ^5, so the answer is an exact transposition to the dominant, a real answer.",
       };
     }
     const correct = T.name(ans[0].n);
@@ -411,11 +275,11 @@
       abc,
       ...multipleChoice(r, correct, others),
       explain:
-        "Answer begins on " +
+        "The answer begins on " +
         correct +
         (tonal
-          ? " (tonal answer: the opening ^5 becomes ^1, and ^1 becomes ^5)."
-          : " (real answer: up a perfect 5th)."),
+          ? ". The answer is tonal, so the opening ^5 becomes ^1 and ^1 becomes ^5."
+          : ". The answer is real, so it moves the subject up a perfect 5th."),
     };
   };
 
@@ -454,11 +318,11 @@
       audio: { notes, tonicKey: key },
       ...multipleChoice(r, label[cadence], Object.values(label), 5),
       explain:
-        "It was " +
-        label[cadence].toLowerCase() +
-        " (" +
+        "The excerpt ends with " +
+        withArticle(label[cadence].toLowerCase()) +
+        " cadence in " +
         T.keyShort(key) +
-        "): " +
+        ", after the chords " +
         passage.chords
           .slice(from)
           .map((c) => c.sym)
@@ -492,7 +356,7 @@
     return {
       topic: "ear",
       kind: "Ear: chord quality",
-      q: "Listen (arpeggiated, then together). Name the chord quality.",
+      q: "Listen to the chord, played broken and then together, and name its quality.",
       audio: { notes },
       ...multipleChoice(
         r,
@@ -582,7 +446,7 @@
         [5, 2, 1],
         [4, 4],
       ],
-      why: "steps away from a chord tone and back to the same note",
+      why: "a step away from a chord tone and back to the same note",
     },
     "Lower neighbor tone": {
       mel: [
@@ -590,7 +454,7 @@
         [3, 2, 1],
         [4, 4],
       ],
-      why: "steps down from a chord tone and back up to it",
+      why: "a step down from a chord tone and back up to it",
     },
     "Escape tone": {
       mel: [
@@ -614,7 +478,7 @@
         [1, 2, 1],
         [1, 4],
       ],
-      why: "sounds a note of the next chord before the chord arrives",
+      why: "a note of the next chord, sounded before the chord arrives",
     },
     Suspension: {
       mel: [
@@ -641,11 +505,11 @@
     return {
       topic: "theory",
       kind: "Non-chord tones",
-      q: "What kind of non-chord tone is the note marked * (" + T.keyShort(key) + ")?",
+      q: "The passage is in " + T.keyShort(key) + ". What kind of non-chord tone is the note marked *?",
       abc: twoStaves(key, upper, lower),
       audio: audioOf(key, [lower, upper]),
       ...multipleChoice(r, kind, Object.keys(NCT), 4),
-      explain: "A " + kind.toLowerCase() + " is " + NCT[kind].why + ".",
+      explain: withArticle(kind.toLowerCase()).replace(/^a/, "A") + " is " + NCT[kind].why + ".",
     };
   };
 
@@ -706,16 +570,18 @@
     return {
       topic: "theory",
       kind: "Suspensions",
-      q: "Listen and look. Which suspension is this (" + T.keyShort(key) + ")?",
+      q: "Listen and look at the score, which is in " + T.keyShort(key) + ". Which suspension is this?",
       abc: twoStaves(key, upper, lower),
       audio: audioOf(key, [lower, upper], 66),
       ...multipleChoice(r, kind, Object.keys(SUSP), 4),
       explain:
         kind === "2–3 (in the bass)"
           ? "The bass is held while the upper voice moves to a 2nd (9th) above it, then the bass steps down to make a 3rd."
-          : "Count the interval between the held note and the bass, then the interval after it resolves down by step: " +
+          : "Count the interval between the held note and the bass, then the interval after it resolves down by step. Here they are " +
             kind +
-            ".",
+            ", so this is a " +
+            kind +
+            " suspension.",
     };
   };
 
@@ -764,11 +630,13 @@
 
   // Binary and ternary forms (CAGO C13, AAGO A8), described as a section/key/cadence chart.
   const FORMS = {
-    "Sectional binary": "two repeated halves; the first ends on a PAC in the tonic, and the opening does not return",
-    "Continuous binary": "two repeated halves; the first ends away from the tonic (in a new key or on a half cadence)",
+    "Sectional binary":
+      "there are two repeated halves, the first ends on a PAC in the tonic, and the opening does not return",
+    "Continuous binary":
+      "there are two repeated halves, and the first ends away from the tonic, in a new key or on a half cadence",
     "Rounded binary": "the second half ends by bringing back the opening phrase in the tonic, shortened",
     "Balanced binary": "the closing bars of the first half return at the end of the second half, now in the tonic",
-    "Ternary (ABA)": "a closed A section in the tonic, a contrasting B section, and a full return of A",
+    "Ternary (ABA)": "a closed A section in the tonic is followed by a contrasting B section and a full return of A",
   };
   D.formType = function (r) {
     const key = Gen.randomKey(r, { maxAcc: 4, minorP: 0.3 });
@@ -829,7 +697,7 @@
       kind: "Form",
       q: "Which form does this chart describe?\n" + rows.join("\n"),
       ...multipleChoice(r, form, Object.keys(FORMS), 4),
-      explain: form + ": " + FORMS[form] + ".",
+      explain: "In " + lowerFirst(form) + " form, " + FORMS[form] + ".",
     };
   };
 
@@ -928,7 +796,10 @@
       return {
         topic: "counterpoint",
         kind: "Species counterpoint",
-        q: "First species, " + T.keyShort(key) + ": is the move from the first to the second interval allowed?",
+        q:
+          "In this first-species passage in " +
+          T.keyShort(key) +
+          ", is the move from the first interval to the second allowed, and if not, what rule does it break?",
         abc: twoStaves(
           key,
           [
@@ -991,14 +862,14 @@
       return {
         topic: "orchestration",
         kind: "Orchestration",
-        q: "What is the lowest sounding note of the " + inst.toLowerCase() + " (standard range)?",
+        q: "What is the lowest sounding note in the standard range of the " + lowerFirst(inst) + "?",
         ...multipleChoice(
           r,
           T.name(low, true),
           RANGE.map((x) => T.name(x[1], true)),
           4,
         ),
-        explain: "The " + inst.toLowerCase() + " goes down to " + T.name(low, true) + " (middle C = C4).",
+        explain: "The " + lowerFirst(inst) + " goes down to " + T.name(low, true) + " (middle C is C4).",
       };
     }
     for (;;) {
@@ -1021,8 +892,8 @@
         explain:
           "The note is " +
           T.name(n, true) +
-          "; the " +
-          inst.toLowerCase() +
+          ", and the " +
+          lowerFirst(inst) +
           " goes down only to " +
           T.name(low, true) +
           ".",
@@ -1033,26 +904,9 @@
   // Where each drill's answer comes from (the rule it applies) and which 2027 exam items it supports.
   const KPA = "Kostka, Payne & Almén, Tonal Harmony (8th ed., 2018)";
   const SRC = {
-    keySignature: {
-      rule: KPA + ", key signatures and the circle of fifths",
-      items: "SPC S2; CAGO C7; AAGO A5; FAGO F5 (transposition)",
-    },
-    interval: { rule: KPA + ", intervals", items: "CAGO C9; AAGO A10 (dictation)" },
     figuredToRoman: {
       rule: KPA + ", figured bass and inversions; F. T. Arnold, The Art of Accompaniment from a Thorough-Bass (1931)",
       items: "CAGO C12; AAGO A7 (continuo realization)",
-    },
-    clefReading: {
-      rule: 'Grove Music Online, s.v. "Clef"; R. O. Morris & H. Ferguson, Preparatory Exercises in Score Reading (1931)',
-      items: "FAGO F3 (clef reading)",
-    },
-    transposeKey: {
-      rule: KPA + ", key signatures; transposition by interval",
-      items: "SPC S2; CAGO C7; AAGO A5; FAGO F5 (transposition)",
-    },
-    keyRelations: {
-      rule: KPA + ", closely related keys and modulation",
-      items: "CAGO C8; AAGO A2 (modulating improvisation and interludes)",
     },
     chantMode: {
       rule: 'Grove Music Online, s.v. "Mode" §II (finals and dominants of the eight modes); Liber Usualis (1961)',
@@ -1071,8 +925,12 @@
       items: "CAGO C11; AAGO A9; FAGO F8 (fugue)",
     },
     earCadence: { rule: KPA + ", cadences", items: "CAGO C10; AAGO A11 (aural perception)" },
-    earChord: { rule: KPA + ", triads and seventh chords", items: "CAGO C10; AAGO A11; ChM Ch3 (aural tests)" },
-    earInterval: { rule: KPA + ", intervals", items: "CAGO C9; AAGO A10; FAGO F10 (dictation)" },
+    earChord: {
+      rule: KPA + ", triads and seventh chords",
+      items:
+        "CAGO C10; AAGO A11; ChM Ch3; FAGO F10 (aural tests; hearing chord qualities in four-part and hymn-style dictation)",
+    },
+    earInterval: { rule: KPA + ", intervals", items: "CAGO C9; AAGO A10; ChM Ch3; FAGO F10 (dictation)" },
     nonChordTone: {
       rule: KPA + ", non-chord tones (passing, neighbor, appoggiatura, escape, anticipation, suspension)",
       items: "CAGO C10, C13; AAGO A8, A11 (analysis, aural perception)",
@@ -1081,7 +939,10 @@
       rule: KPA + ", suspensions (4–3, 7–6, 9–8, 2–3)",
       items: "AAGO A8, A11 (analysis; aural perception asks the suspension type)",
     },
-    missingTone: { rule: KPA + ", melodic and two-part dictation", items: "CAGO C9; AAGO A10 (two-part dictation)" },
+    missingTone: {
+      rule: KPA + ", melodic and two-part dictation",
+      items: "CAGO C9; AAGO A10; ChM Ch3; FAGO F10 (two-part dictation)",
+    },
     formType: {
       rule: KPA + ", binary and ternary forms; William E. Caplin, Classical Form (1998)",
       items: "CAGO C13; AAGO A8 (composition analysis)",

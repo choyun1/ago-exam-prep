@@ -7,8 +7,9 @@
  * (other options the "New exercise" button rotates through) or topics (question-bank topics for knowledge items). */
 (function (root) {
   "use strict";
-  const iv = { M2: [["up a major 2nd", 2], ["down a major 2nd", -2], ["up a minor 2nd", 1], ["down a minor 2nd", -1]] };
-  iv.M3 = iv.M2.concat([["up a minor 3rd", 3], ["down a minor 3rd", -3], ["up a major 3rd", 4], ["down a major 3rd", -4]]);
+  // transposition intervals allowed by the requirements: up to a major 2nd (SPC, CAGO, AAGO) or a major 3rd (FAGO)
+  const transpositionIntervals = { M2: [["up a major 2nd", 2], ["down a major 2nd", -2], ["up a minor 2nd", 1], ["down a minor 2nd", -1]] };
+  transpositionIntervals.M3 = transpositionIntervals.M2.concat([["up a minor 3rd", 3], ["down a minor 3rd", -3], ["up a major 3rd", 4], ["down a major 3rd", -4]]);
 
   const LEVELS = [
     {
@@ -17,7 +18,7 @@
       eligibility: "You can take it in any order, and no other certificate is needed.", pass: "More than 50% on every item and more than 70% overall.",
       sections: [{ name: "Service (one sitting)", items: [
         { id: "S1", name: "Prelude repertoire", pts: 20, kind: "rep", guide: "You play one polished piece from List A, B, or C. Record yourself weekly and listen the next day for steadiness and articulation." },
-        { id: "S2", name: "Opening hymn in two transpositions", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: iv.M2, count: 2, phrases: 2, embellish: 0, original: false }], guide: "The booklet names the two keys. Practice each stanza in both keys until you can lead at tempo with no hesitation. Think in scale degrees and intervals, not new note names." },
+        { id: "S2", name: "Opening hymn in two transpositions", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: transpositionIntervals.M2, count: 2, phrases: 2, embellish: 0, original: false }], guide: "The booklet names the two keys. Practice each stanza in both keys until you can lead at tempo with no hesitation. Think in scale degrees and intervals, not new note names." },
         { id: "S3", name: "Psalm with singer", pts: 20, kind: "service", guide: "You accompany the refrain and all verses as you would for a congregation. Rehearse with your actual singer and breathe with the text." },
         { id: "S4", name: "Anthem accompaniment", pts: 20, kind: "service", guide: "Where the accompaniment is marked tacet, play the vocal parts. Mark registration changes and cue points in your copy." },
         { id: "S5", name: "Middle hymn", pts: 20, kind: "service", guide: "Play an introduction and three stanzas, with pedal in at least one stanza, some contrast between stanzas, and the booklet harmonization for stanza 1." },
@@ -39,7 +40,7 @@
           { id: "C4", name: "Two hymns", pts: 20, kind: "service", guide: "Each hymn has an introduction and three stanzas, with pedal in at least one stanza and the booklet harmonization for stanza 1." },
           { id: "C5", name: "Trio sight-reading", pts: 20, kind: "keyboard", gen: ["sightReadTrio", {}], guide: "You read three staves at the marked tempo. For 10 minutes a day, read trio sonata slow movements and chorale preludes at the level of the Orgelbüchlein." },
           { id: "C6", name: "Harmonization", pts: 20, kind: "keyboard", gen: ["harmonize", {}], guide: "The melody is a simple hymn tune, a plainsong, or a folk-style tune. Decide the cadences first, then write the bass, then the inner voices." },
-          { id: "C7", name: "Transposition (≤ M2)", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: iv.M2, count: 1, phrases: 2, original: false }], guide: "The passage is in four homophonic parts and up to 8 measures long, played at a steady, moderate pace. Practice daily from a hymnal in random keys." },
+          { id: "C7", name: "Transposition (≤ M2)", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: transpositionIntervals.M2, count: 1, phrases: 2, original: false }], guide: "The passage is in four homophonic parts and up to 8 measures long, played at a steady, moderate pace. Practice daily from a hymnal in random keys." },
           { id: "C8", name: "Improvisation", pts: 20, kind: "keyboard", gen: ["improv", { kind: "phrases" }], alt: [["improv", { kind: "bridge" }]], guide: "You choose one of three tasks: 8 measures in two phrases with a modulation, 16 measures on a given motif, or a 30-second bridge between two hymns in different keys. The 30 minutes of preparation at the piano cover C6 to C8 together." }
         ] },
         { name: "Section 2: Written (2 hours)", items: [
@@ -53,14 +54,14 @@
     },
     {
       id: "AAGO", agoPage: "https://old.agohq.org/associateship-certification/", examDate: "2027-06-03", name: "Associateship", short: "AAGO", date: "Thu., June 3 – Fri., June 4, 2027", deadline: "Application Jan. 1 – Apr. 1, 2027", fee: "$475 (section $300)",
-      where: "The practical section is at a designated exam center with two examiners. The written section may be taken at any chapter.", eligibility: "You can take it in any order, and no other certificate is needed. You must hold it at least a year before taking the FAGO.", pass: "More than 50% on every item and more than 70% per section. Passed sections count for five years.",
+      where: "The practical section is at a designated exam center with two examiners. The written section may be taken at any chapter.", eligibility: "You can take it in any order, and no other certificate is needed. You must hold it at least a year before taking the FAGO.", pass: "More than 50% on every item and more than 70% per section.",
       sections: [
         { name: "Section 1: Practical", items: [
           { id: "A1", name: "Repertoire (Lists A–D, one slow movement)", pts: 80, kind: "rep", guide: "You play four pieces in recital order, exactly one of them a marked slow movement. Have them ready to perform by March so that April and May can go to keyboard skills." },
           { id: "A2", name: "Hymn with interlude", pts: 20, kind: "service", guide: "Play an introduction and three stanzas, with an interlude between stanzas 2 and 3 that may modulate. Prepare a written-out interlude you trust." },
           { id: "A3", name: "Open-score sight-reading (G and F clefs)", pts: 20, kind: "keyboard", gen: ["openScore", {}], guide: "You read four staves. Read Bach chorales and Renaissance motets from open score daily. Keep the outer voices accurate first; the inner voices can be simplified." },
           { id: "A4", name: "Harmonization: melody, then unfigured bass", pts: 20, kind: "keyboard", gen: ["harmonize", { mixed: true }], guide: "Part of the exercise gives a melody and part gives an unfigured bass. During the 30 minutes of preparation, find the cadences and their keys." },
-          { id: "A5", name: "Transposition with pedals (≤ M2)", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: iv.M2, count: 1, phrases: 2, pedal: true }], guide: "Pedals are required, and you may play the passage once in the original key. Practice transposing hymns up and down by half and whole steps." },
+          { id: "A5", name: "Transposition with pedals (≤ M2)", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: transpositionIntervals.M2, count: 1, phrases: 2, pedal: true }], guide: "Pedals are required, and you may play the passage once in the original key. Practice transposing hymns up and down by half and whole steps." },
           { id: "A6", name: "Improvisation", pts: 20, kind: "keyboard", gen: ["improv", { kind: "ground" }], alt: [["improv", { kind: "hymn" }], ["improv", { kind: "chant" }]], guide: "You choose five or six variations on a ground bass, a hymn prelude, or a chant prelude. Prepare a set of reliable variation textures in advance." },
           { id: "A7", name: "Continuo realization (played)", pts: 20, kind: "keyboard", gen: ["figuredBass", {}], guide: "You get only the bass and figures of a chorale or a short instrumental movement. Play the figures as three-voice right-hand chords and keep the soprano smooth." }
         ] },
@@ -91,20 +92,20 @@
           { id: "Ch7", name: "Liturgy", pts: 20, kind: "knowledge", topics: ["liturgy"], guide: "Know the historic Western liturgies and at least one present-day denominational practice." },
           { id: "Ch8", name: "Choir training", pts: 20, kind: "knowledge", topics: ["choir"], guide: "Questions here concern vocal and musical development in adult and children's choirs." },
           { id: "Ch9", name: "Choral repertoire", pts: 20, kind: "knowledge", topics: ["choral-rep"], guide: "Study choral music for many kinds of ensemble and occasion." },
-          { id: "Ch10", name: "General musical knowledge", pts: 20, kind: "knowledge", topics: ["history", "organ-rep"], guide: "General questions come from music history and literature." }
+          { id: "Ch10", name: "General musical knowledge", pts: 20, kind: "knowledge", topics: ["history", "organ-history", "organ-rep", "performance"], guide: "General questions come from music history and literature, including the history of the organ and performance practice." }
         ] }
       ]
     },
     {
       id: "FAGO", agoPage: "https://old.agohq.org/fellowship-certification/", examDate: "2027-06-03", name: "Fellowship", short: "FAGO", date: "Thu., June 3 – Fri., June 4, 2027", deadline: "Application Jan. 1 – Apr. 1, 2027", fee: "$475 (section $300)",
-      where: "The practical section is at a designated exam center with two examiners. The written section may be taken at any chapter.", eligibility: "The AAGO (or ARCO/ARCCO) must be held at least a year before this exam.", pass: "More than 50% on every item and more than 70% per section.",
+      where: "The practical section is at a designated exam center with two examiners. The written section may be taken at any chapter.", eligibility: "You must have held the AAGO for at least a year, or hold the ARCO or ARCCO and send a copy of the certificate with your application.", pass: "More than 50% on every item and more than 70% per section.",
       sections: [
         { name: "Section 1: Practical", items: [
           { id: "F1", name: "Repertoire (Lists A–D, one slow movement)", pts: 100, kind: "rep", guide: "You play four pieces in recital order, exactly one of them a slow movement." },
           { id: "F2", name: "Sight-reading (three staves)", pts: 20, kind: "keyboard", gen: ["sightReadTrio", { phrases: 3, maxAcc: 4, prompt: "Play at sight with manual and registration changes and with appropriate tempo and phrasing." }], guide: "The examiners expect manual and registration changes." },
           { id: "F3", name: "Clef reading (C and F clefs)", pts: 20, kind: "keyboard", gen: ["openScore", { cClefs: true }], guide: "The passage is 16th-century polyphony in C clefs, and the voices may cross. Practice reading Palestrina and Victoria in their original clefs." },
           { id: "F4", name: "Piano adaptation", pts: 20, kind: "keyboard", guide: "You adapt the piano accompaniment of a vocal score for organ at sight. Practice with oratorio vocal scores such as Messiah, Elijah, and the Brahms Requiem." },
-          { id: "F5", name: "Transposition (≤ M3)", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: iv.M3, count: 1, phrases: 2, pedal: true }], guide: "You transpose up or down by as much as a major third." },
+          { id: "F5", name: "Transposition (≤ M3)", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: transpositionIntervals.M3, count: 1, phrases: 2, pedal: true }], guide: "You transpose up or down by as much as a major third." },
           { id: "F6", name: "Improvisation: ternary form", pts: 20, kind: "keyboard", gen: ["improv", { kind: "ternary" }], guide: "Improvise for 3 to 4 minutes on a given theme, with a contrasting second theme that the listener can clearly recognize." }
         ] },
         { name: "Section 2: Written, part 1 (3½ hours)", items: [
@@ -121,7 +122,10 @@
     }
   ];
 
-  // daily-quiz mix per level: fact topics and drill kinds with weights
+  // Daily-quiz mix per level: question-bank topics and drill kinds, each with a weight for how often it is picked.
+  // Every drill named here must train one of that level's written or ear items (test/smoke.js checks its `trains`).
+  // The weights were set by judgment when the per-exam quizzes were written, not measured: the skills the exam spends
+  // most points on, or that need the most repetition (dictation, continuo, fugue entries), get 2 or 3, and the rest 1.
   const DAILY = {
     // SPC is played entirely at the console (S1–S10): no written or ear section, so no daily quiz.
     SPC: null,
@@ -129,11 +133,15 @@
     CAGO: { facts: [["theory", 2], ["fugue", 2]], drills: [["missingTone", 3], ["earInterval", 1], ["earCadence", 2], ["earChord", 1], ["nonChordTone", 2], ["tonalAnswer", 1], ["fugueEntry", 2], ["figuredToRoman", 3], ["formType", 2]],
       note: "The CAGO written section (2 hours) covers dictation, aural perception, fugue analysis, continuo, and form analysis only, so this quiz sticks to those skills." },
     // AAGO's written and ear items are A8–A12; A11 asks about registration, composer, and nationality, so those topics stay.
-    AAGO: { facts: [["registration", 3], ["organ-rep", 2], ["theory", 1], ["fugue", 1]], drills: [["formType", 1], ["nonChordTone", 2], ["suspensionType", 3], ["tonalAnswer", 1], ["fugueEntry", 2], ["missingTone", 2], ["earInterval", 1], ["earCadence", 1], ["earChord", 1], ["mutation", 1], ["figuredToRoman", 1]],
+    AAGO: { facts: [["registration", 3], ["organ-rep", 2], ["theory", 1], ["fugue", 1]], drills: [["formType", 1], ["nonChordTone", 2], ["suspensionType", 3], ["tonalAnswer", 1], ["fugueEntry", 2], ["missingTone", 2], ["earInterval", 1], ["earCadence", 1], ["earChord", 1], ["mutation", 1]],
       note: "This quiz is built from the written and ear items (A8–A12), which cover analysis, fugue, dictation, and aural perception, including questions on registration and repertoire." },
-    ChM: { facts: [["chant", 3], ["hymnody", 3], ["liturgy", 3], ["choir", 2], ["choral-rep", 3], ["history", 1]], drills: [["chantMode", 3], ["earCadence", 1], ["earChord", 1], ["figuredToRoman", 1], ["keyRelations", 1]] },
+    // ChM's written items are Ch3–Ch10: two-part dictation and error identification (Ch3), choral analysis (Ch4), and the
+    // six knowledge items Ch5–Ch10. Ch10 (music history and literature) draws on four topics at weight 1 each, so it gets
+    // a little more than the 3 of each other knowledge item; the weights are set by judgment, not measured.
+    ChM: { facts: [["chant", 3], ["hymnody", 3], ["liturgy", 3], ["choir", 2], ["choral-rep", 3], ["history", 1], ["organ-history", 1], ["organ-rep", 1], ["performance", 1]], drills: [["chantMode", 3], ["missingTone", 1], ["earInterval", 1], ["earChord", 1]],
+      note: "This quiz is built from the written items (Ch3–Ch10): chant, hymnody, liturgy, choir training, choral repertoire, and general musical knowledge, with two-part dictation and ear tests." },
     // FAGO's written and ear items are F7–F12: counterpoint, fugue, essay, dictation, orchestration, composition.
-    FAGO: { facts: [["orchestration", 2], ["counterpoint", 2]], drills: [["speciesMotion", 3], ["tonalAnswer", 1], ["fugueEntry", 1], ["earChord", 1], ["earInterval", 1], ["missingTone", 1], ["orchestral", 2], ["instrumentRange", 2], ["suspensionType", 1]],
+    FAGO: { facts: [["orchestration", 2], ["counterpoint", 2]], drills: [["speciesMotion", 3], ["tonalAnswer", 1], ["fugueEntry", 1], ["earChord", 1], ["earInterval", 1], ["missingTone", 1], ["orchestral", 2], ["instrumentRange", 2]],
       note: "This quiz is built from the written and ear items (F7–F12), which cover counterpoint, fugue, dictation, and orchestration." },
   };
 

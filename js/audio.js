@@ -1,80 +1,94 @@
-/* Small additive "flue chorus" synth: 8′ + 4′ + a little 2′, with chiff-free organ envelope. */
+/* Small additive organ synth for the ear tests and drills. Each note sums four sine partials: the fundamental (8′),
+ * the octave (4′), the twelfth (2⅔′), and the fifteenth (2′), with a fast attack and release and no chiff. */
 (function (root) {
   "use strict";
-  let ctx = null,
+  let context = null,
     master = null,
     live = [];
   function ensure() {
-    if (!ctx) {
-      const AC = root.AudioContext || root.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-      master = ctx.createGain();
+    if (!context) {
+      const AudioContextClass = root.AudioContext || root.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      context = new AudioContextClass();
+      master = context.createGain();
+      // Four voices of four partials sum to a peak of about 4 × 1.7 = 6.8, so 0.16 keeps the mix near full scale
+      // (6.8 × 0.16 ≈ 1.1) and the compressor catches the rest. The value was set by trial, not by a listening test.
       master.gain.value = 0.16;
-      const comp = ctx.createDynamicsCompressor();
-      master.connect(comp);
-      comp.connect(ctx.destination);
+      const compressor = context.createDynamicsCompressor();
+      master.connect(compressor);
+      compressor.connect(context.destination);
     }
-    if (ctx.state === "suspended") ctx.resume();
-    return ctx;
+    if (context.state === "suspended") context.resume();
+    return context;
   }
-  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  function voiceAt(m, t0, dur) {
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0, t0);
-    g.gain.linearRampToValueAtTime(1, t0 + 0.025);
-    g.gain.setValueAtTime(1, t0 + Math.max(0.03, dur - 0.04));
-    g.gain.linearRampToValueAtTime(0, t0 + dur + 0.03);
-    g.connect(master);
-    const parts = [
+  // frequency in hertz of a MIDI note number (A4 = 69 = 440 Hz)
+  const hertz = (midiNumber) => 440 * Math.pow(2, (midiNumber - 69) / 12);
+  function voiceAt(midiNumber, startTime, duration) {
+    const envelope = context.createGain();
+    // a 25 ms rise and a 30 ms fall, short enough to sound like an organ's speech but long enough to avoid clicks
+    // (set by trial)
+    envelope.gain.setValueAtTime(0, startTime);
+    envelope.gain.linearRampToValueAtTime(1, startTime + 0.025);
+    envelope.gain.setValueAtTime(1, startTime + Math.max(0.03, duration - 0.04));
+    envelope.gain.linearRampToValueAtTime(0, startTime + duration + 0.03);
+    envelope.connect(master);
+    // [harmonic number, amplitude, waveform]: a soft principal-like chorus. The amplitudes were set by trial, not
+    // matched to a recorded organ.
+    const partials = [
       [1, 1.0, "sine"],
       [2, 0.42, "sine"],
       [3, 0.12, "sine"],
       [4, 0.16, "sine"],
     ];
-    const oscs = parts.map(([mult, amp, type]) => {
-      const o = ctx.createOscillator();
-      o.type = type;
-      o.frequency.value = hz(m) * mult;
-      const a = ctx.createGain();
-      a.gain.value = amp * (m > 76 ? 0.7 : 1);
-      o.connect(a);
-      a.connect(g);
-      o.start(t0);
-      o.stop(t0 + dur + 0.06);
-      return o;
+    const oscillators = partials.map(([multiple, amplitude, type]) => {
+      const oscillator = context.createOscillator();
+      oscillator.type = type;
+      oscillator.frequency.value = hertz(midiNumber) * multiple;
+      const partialGain = context.createGain();
+      // notes above E5 (MIDI 76) are turned down to 0.7 so the top line doesn't stand out; this value too was set by trial
+      partialGain.gain.value = amplitude * (midiNumber > 76 ? 0.7 : 1);
+      oscillator.connect(partialGain);
+      partialGain.connect(envelope);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration + 0.06);
+      return oscillator;
     });
-    live.push(...oscs);
+    live.push(...oscillators);
   }
   // notes: [{midi, start, dur}] (seconds)
   function play(notes, opts) {
     if (!ensure()) return 0;
     stop();
-    const t0 = ctx.currentTime + 0.06 + ((opts && opts.offset) || 0);
+    const startTime = context.currentTime + 0.06 + ((opts && opts.offset) || 0);
     let end = 0;
-    for (const n of notes) {
-      voiceAt(n.midi, t0 + n.start, n.dur);
-      end = Math.max(end, n.start + n.dur);
+    for (const note of notes) {
+      voiceAt(note.midi, startTime + note.start, note.dur);
+      end = Math.max(end, note.start + note.dur);
     }
     return end;
   }
   function stop() {
-    for (const o of live) {
+    for (const oscillator of live) {
       try {
-        o.stop();
+        oscillator.stop();
       } catch (e) {
         /* already stopped */
       }
     }
     live = [];
   }
-  // tonic chord + metronome-like count: returns notes array to prepend
+  // The tonic chord the exam plays before an ear test, as notes to play first. It is the chord only: the exam's measure
+  // of metronome is not played.
   function tonicChord(key, T) {
     const tonic = T.degreePC(key, 0),
       third = T.degreePC(key, 2),
       fifth = T.degreePC(key, 4);
-    const m = (p, o) => T.midi({ L: p.L, a: p.a, o });
-    return [m(tonic, 3), m(third, 4), m(fifth, 4), m(tonic, 5)].map((x) => ({ midi: x, start: 0, dur: 1.4 }));
+    const midiAt = (pitchClass, octave) => T.midi({ L: pitchClass.L, a: pitchClass.a, o: octave });
+    return [midiAt(tonic, 3), midiAt(third, 4), midiAt(fifth, 4), midiAt(tonic, 5)].map((midiNumber) => ({
+      midi: midiNumber,
+      start: 0,
+      dur: 1.4,
+    }));
   }
   root.OrganAudio = { play, stop, tonicChord, available: () => !!(root.AudioContext || root.webkitAudioContext) };
 })(typeof window !== "undefined" ? window : globalThis);
