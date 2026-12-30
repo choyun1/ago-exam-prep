@@ -148,6 +148,19 @@ if (!AGO_LEVELS.REQUIREMENTS.logistics) problems.push("REQUIREMENTS.logistics na
 if (!/^\d{4}-\d{2}-\d{2}, \S/.test(AGO_LEVELS.REQUIREMENTS.logisticsChecked || ""))
   problems.push('REQUIREMENTS.logisticsChecked should read "YYYY-MM-DD, <who>, ..."');
 
+// CAGO C13 is "a short binary or ternary piece": every CAGO analysis piece records one of those forms and a source,
+// and the generator picks only from that list.
+const binaryOrTernary = /^(rounded binary|binary|ternary|compound ternary)$/;
+for (const entry of Gen.BINARY_TERNARY_PIECES)
+  if (!binaryOrTernary.test(entry.form) || !/^https:\/\//.test(entry.src.split(", ").pop()))
+    problems.push("CAGO analysis piece without a binary or ternary form and a source: " + JSON.stringify(entry));
+const cagoPieces = new Set(Gen.BINARY_TERNARY_PIECES.map((entry) => entry.piece));
+for (let s = 1; s <= 200; s++) {
+  const prompt = G.analysis(Theory.rng(s), { level: "CAGO" }).prompt;
+  const named = prompt.match(/^Use a score of (.*) \(IMSLP/)[1];
+  if (!cagoPieces.has(named)) problems.push("CAGO analysis seed " + s + " picked " + named);
+}
+
 // every generator cites the rules it applies
 for (const k of Object.keys(G)) if (!Gen.SRC[k]) problems.push("generator " + k + " has no entry in Gen.SRC");
 
