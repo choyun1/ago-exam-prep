@@ -25,14 +25,14 @@ Progress (quiz history, streak, review schedule, chosen level) is kept in the br
 
   Missed questions come back the next day; right answers space out to 3, 7, 16, 35, and 90 days. Reviews take at most half of a quiz's knowledge questions so new ones keep coming, no question repeats on the same day (extra rounds included), and look-alike questions (such as the reciting tones of two modes) never share a quiz. When nothing new or due is left, drills fill the gap. Progress is stored in your browser.
 
-- **Exam items:** every item of every exam with points, format, and study advice. Items that can be generated produce a new exercise each time, with a solution: open-score and trio sight-reading, transposition, figured-bass realization, melody/unfigured-bass harmonization, progressions, dictation with audio, error detection, fugue subjects with computed tonal or real answers, ground basses, modulating-phrase and ternary improvisation themes, cantus firmi, analysis assignments, essay and orchestration prompts, and ChM rehearsal scenarios. "Generate a full mock exam" fills every item at once.
+- **Exam items:** every item of every exam with points, format, and study advice. The 35 items that can be generated produce a new exercise each time, with a solution: open-score and trio sight-reading, transposition, figured-bass realization, melody/unfigured-bass harmonization, progressions, dictation with audio, error detection, fugue subjects with computed tonal or real answers, ground basses, modulating-phrase and ternary improvisation themes, cantus firmi, analysis assignments, essay and orchestration prompts, and ChM rehearsal scenarios. "Generate a full mock exam" fills every item at once.
 - **Study plan:** a phased timeline from today to the exam date, a weekly rotation of keyboard skills, and the AGO's 2027 resource list.
 
 ## Citations
 
 Every question and exercise shows where its answer comes from.
 
-- **Knowledge questions** (`js/facts.js`) each carry a `src`: a standard reference that supports the answer, usually a Grove Music Online article, the Canterbury Dictionary of Hymnology, the Book of Common Prayer, Stevens Irwin's _Dictionary of Pipe Organ Stops_, Douglass's _Language of the Classical French Organ_, Adler's _Study of Orchestration_, or a standard harmony or counterpoint text. Citations are to the article or entry, not a page.
+- **Knowledge questions** (`js/facts.js`) each carry a `src`: a standard reference where the answer can be checked, usually a Grove Music Online article, the Canterbury Dictionary of Hymnology, the Book of Common Prayer, Stevens Irwin's _Dictionary of Pipe Organ Stops_, Douglass's _Language of the Classical French Organ_, Adler's _Study of Orchestration_, or a standard harmony or counterpoint text. Citations are to the article or entry, not a page. The sources were chosen when the questions were written, and the answers have not yet been checked against them one by one. A question whose answer has been checked gets `checked: "YYYY-MM-DD, <who>"`, and the app shows that date under the answer.
 - **Daily drills** (`js/drills.js`) cite the rule they apply and the 2027 exam items they train. `DAILY` in `js/levels.js` sets which drills and topics each level's quiz uses.
 - **Generated exercises** (`js/generators.js`) cite the exam item they follow in the _AGO Professional Certification Requirements for 2027_ (The American Organist, July 2026) and the voice-leading or counterpoint rules the generator enforces.
 
@@ -60,6 +60,7 @@ Fugue answers are computed from the subject: real answers move up a perfect 5th;
 - `test/smoke.js`: every generator and drill runs for 25 seeds; every question has a valid answer and a source.
 - `test/quiz.js`: simulates four months of daily quizzes per level and checks that nothing repeats the same day, look-alike questions never share a quiz, a right answer never returns the next day, and the first month reaches most of the bank.
 - `test/check_voicing.js`: 200 voiced passages have no parallel 5ths or octaves.
+- `test/golden.js`: fingerprints of what every generator, drill and the voicer produce for fixed seeds, so a change to the exercises can't pass unnoticed. After an intended change, run `node test/golden.js --update` and note it in `CHANGELOG.md`.
 - `test/music.js`: every generated score has whole bars and no wrong double sharps or flats; every fugue answer keeps its subject's shape; decorated passages have no parallels on any eighth note and every suspension resolves down by step.
 
 `npm run screenshots` opens the app in Chromium (needs Playwright) and saves screenshots of every view to `test/`.
@@ -88,6 +89,10 @@ Fugue answers are computed from the subject: real answers move up a perfect 5th;
 Past AGO exams and the AGO's PDFs are copyrighted by the American Guild of Organists. They are **not** included and must **never** be committed to this repository, not even in a branch or pull request, because git history keeps them after deletion. Get them from agohq.org (Certification → Document Center) and keep them outside the repository or in a local `past-exams/` folder. `.gitignore` excludes `*.pdf` and `past-exams/` so a local archive can't be added by accident; don't force-add around it. Every question and exercise here is newly written, and generated exercises follow the published requirements rather than copying exam papers.
 
 Not affiliated with or endorsed by the AGO. Always confirm requirements, dates, and fees at agohq.org.
+
+## AI assistance
+
+Claude (Anthropic's AI assistant) wrote most of the code, questions and documentation, working in pull requests that Adrian Cho reviewed and merged. Commits carry a `Co-Authored-By: Claude` trailer. Treat a question's answer as unverified until it has a `checked` date (see Citations).
 
 ## License
 

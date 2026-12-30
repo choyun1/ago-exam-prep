@@ -66,6 +66,8 @@
   function citeQ(q) {
     const out = [];
     if (q.src) out.push(cite("Source", q.src));
+    // a question's answer counts as verified only once someone has checked it against the source
+    if (q.factId) out.push(cite("Checked", q.checked || "not yet checked against the source"));
     if (q.trains) out.push(cite("Exam items", q.trains + ", per ", reqLink()));
     return out;
   }
@@ -151,6 +153,7 @@
       answer: order.indexOf(f.choices.indexOf(f.answer)),
       explain: f.explain,
       src: f.src,
+      checked: f.checked,
       factId: f.id,
     };
   }

@@ -50,6 +50,9 @@ for (const f of AGO_FACTS) {
   if (!f.choices.includes(f.answer)) problems.push(f.id + ": answer is not one of the choices");
   if (new Set(f.choices).size !== f.choices.length) problems.push(f.id + ": repeated choice");
   if (!f.src) problems.push(f.id + ": no src");
+  // checked, when present, records who checked the answer against the source and when: "YYYY-MM-DD, <who>"
+  if (f.checked !== undefined && !/^\d{4}-\d{2}-\d{2}, \S/.test(f.checked))
+    problems.push(f.id + ': checked should read "YYYY-MM-DD, <who>", not ' + JSON.stringify(f.checked));
 }
 const topics = new Set(AGO_FACTS.map((f) => f.topic));
 for (const [L, mix] of Object.entries(AGO_LEVELS.DAILY)) {
