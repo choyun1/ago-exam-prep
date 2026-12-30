@@ -59,7 +59,8 @@ for (const level of Object.keys(AGO_LEVELS.DAILY)) {
   for (const p of [0.6, 0.9]) results.push(simulate(level, p, 120, 5));
 }
 for (const x of results) {
-  // the first month (6 slots a day, half of them guaranteed to new questions) should reach most of the bank
+  // In the first month (6 slots a day, at least half of them for new questions while any are left), a quiz should show
+  // at least 90% of the bank, or 81 questions when the bank holds more than 90 (the ChM's is larger). The README says this.
   const month = simulate(x.level, x.pRight, 30, 0);
   const want = Math.min(month.pool, 3 * 30);
   if (month.distinct < want * 0.9)

@@ -10,7 +10,7 @@ A static study app for the American Guild of Organists certification exams, foll
 
 - `npm test`: runs `test/smoke.js`, `test/quiz.js` (simulates months of daily quizzes), `test/check_voicing.js`, `test/music.js`, and `test/golden.js` (fingerprints of generated output).
 - `node test/golden.js --update`: records new fingerprints after a change that alters output on purpose.
-- `npx prettier --check <files>`: formatting (`.prettierrc.json`, print width 120). `js/facts.js` and `js/levels.js` are ignored on purpose.
+- `npx prettier@3.10.2 --check <files>`: formatting (`.prettierrc.json`, print width 120). The version is pinned so a new Prettier release can't change what counts as clean; upgrading it is a change of its own. `js/facts.js` and `js/levels.js` are ignored on purpose.
 - `npm run build` (`python3 -I scripts/build-single.py`): writes the single-file app to `dist/ago-exam-prep.html`.
 - `npm run screenshots`: screenshots of every view, saved to `test/` (needs Playwright).
 
@@ -30,13 +30,13 @@ These come from Cho's working rules, which apply to every project; this file add
 - **Ask before large additions.** For anything bigger than a fix, write the options, a recommendation, and the reasons, and get Cho's answer before building.
 - **Tickets.** Open a GitHub issue for a bug or idea that isn't being done right away, saying what is wrong or wanted, how it was found, and what would count as done. Label it when you open it, using the repository's existing labels, and ask Cho before creating a new label. A pull request that finishes one says `Closes #N`. Close a declined idea as "not planned" with its reason.
 - **Say only what was checked.** README and app text claim no more than a test, a source, or Cho's own check showed.
-- **Write public text plainly.** The README and every text the app shows readers (headings, notes, study advice) use complete sentences: no verbless fragments, taglines or "Label: ..." captions, and no headings written as catchy phrases. Say each thing once. Exercise and quiz controls (button labels, item names) and bibliographic references are exempt.
+- **Write public text plainly.** The README and every text the app shows readers (headings, notes, study advice) use complete sentences: no verbless fragments, taglines, or "Label: ..." captions, and no headings written as catchy phrases. This covers exercise prompts, solutions, score captions, and quiz questions and explanations too. Say each thing once. Controls (button labels, tab names), item names, answer choices, and bibliographic references are exempt.
 
 ## Rules
 
 - **Never commit past AGO exams or any PDF.** They are copyrighted. `.gitignore` blocks `*.pdf`, `past-exams/`, and `dist/`; don't work around it.
 - **Cite everything.** Every knowledge question needs a `src`, every drill cites its rule and the 2027 exam items it trains, and every generator cites its exam item in the _AGO Professional Certification Requirements for 2027_. `test/smoke.js` fails without them.
-- **Only ask what each exam tests.** SPC is entirely at the console, so it has no daily quiz. The CAGO written section (C9–C13) is skills, with no general-knowledge questions. Only ChM has general-knowledge questions; AAGO keeps registration and organ repertoire (A11) and FAGO keeps counterpoint and orchestration.
+- **Only ask what each exam tests.** SPC is entirely at the console, so it has no daily quiz. Every drill in a level's `DAILY` mix must name one of that level's written or ear items in its `trains`, and every question topic must be used by some quiz or exam item; `test/smoke.js` checks both. The CAGO written section (C9–C13) is skills, with no general-knowledge questions. Only ChM has general-knowledge questions; AAGO keeps registration and organ repertoire (A11) and FAGO keeps counterpoint and orchestration.
 - **Oxford comma.** A list of three or more items takes a comma before the final "and" or "or". Quoted text and titles keep their own punctuation.
 - **American spelling**, unless the text is explicitly British. Quoted titles keep their spelling (for example the Grove articles "Long Metre" and "Liturgical colours").
 - **One entry per line** in `js/facts.js` and `js/levels.js`. Readability matters more than line length there.

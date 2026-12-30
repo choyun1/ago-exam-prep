@@ -3,57 +3,57 @@
 // Run from the repo root: `npm run screenshots`.
 const { chromium } = require("playwright");
 (async () => {
-  const b = await chromium.launch();
-  const errs = [];
-  for (const [w, hgt, scheme, name] of [
+  const browser = await chromium.launch();
+  const errors = [];
+  for (const [width, height, scheme, name] of [
     [1280, 900, "light", "desk"],
     [400, 860, "dark", "phone"],
   ]) {
-    const p = await b.newPage({ viewport: { width: w, height: hgt }, colorScheme: scheme });
-    p.on("pageerror", (e) => errs.push(name + ": " + e.message));
-    p.on("console", (m) => {
-      if (m.type() === "error") errs.push(name + " console: " + m.text());
+    const page = await browser.newPage({ viewport: { width, height }, colorScheme: scheme });
+    page.on("pageerror", (error) => errors.push(name + ": " + error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(name + " console: " + message.text());
     });
-    await p.goto("file://" + process.cwd() + "/index.html#daily");
-    await p.waitForTimeout(800);
+    await page.goto("file://" + process.cwd() + "/index.html#daily");
+    await page.waitForTimeout(800);
     // answer all 12
     for (let i = 0; i < 12; i++) {
-      await p.click(".choices .choice >> nth=0");
-      await p.click("#next-q");
+      await page.click(".choices .choice >> nth=0");
+      await page.click("#next-q");
     }
-    await p.screenshot({ path: `test/${name}-daily.png`, fullPage: false });
-    await p.goto("file://" + process.cwd() + "/index.html#exam");
-    await p.waitForTimeout(400);
-    await p.click("#mock-all");
-    await p.waitForTimeout(1500);
-    const n = await p.$$eval(".exercise", (x) => x.length);
-    const svgs = await p.$$eval(".abc svg", (x) => x.length);
+    await page.screenshot({ path: `test/${name}-daily.png`, fullPage: false });
+    await page.goto("file://" + process.cwd() + "/index.html#exam");
+    await page.waitForTimeout(400);
+    await page.click("#mock-all");
+    await page.waitForTimeout(1500);
+    const exercises = await page.$$eval(".exercise", (x) => x.length);
+    const svgs = await page.$$eval(".abc svg", (x) => x.length);
     console.log(
       name,
       "exercises",
-      n,
+      exercises,
       "svgs",
       svgs,
       "overflowX",
-      await p.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+      await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
     );
-    await p.screenshot({ path: `test/${name}-exam.png`, fullPage: false });
-    await p.evaluate(() => document.querySelector("#item-A7").scrollIntoView());
-    await p.waitForTimeout(200);
-    await p.screenshot({ path: `test/${name}-a7.png` });
-    await p.goto("file://" + process.cwd() + "/index.html#plan");
-    await p.waitForTimeout(300);
-    await p.screenshot({ path: `test/${name}-plan.png`, fullPage: true });
+    await page.screenshot({ path: `test/${name}-exam.png`, fullPage: false });
+    await page.evaluate(() => document.querySelector("#item-A7").scrollIntoView());
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `test/${name}-a7.png` });
+    await page.goto("file://" + process.cwd() + "/index.html#plan");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `test/${name}-plan.png`, fullPage: true });
     // every level mock
-    for (const L of ["SPC", "CAGO", "ChM", "FAGO"]) {
-      await p.goto("file://" + process.cwd() + "/index.html#exam");
-      await p.click("#knob-" + L);
-      await p.waitForTimeout(200);
-      await p.click("#mock-all");
-      await p.waitForTimeout(900);
+    for (const level of ["SPC", "CAGO", "ChM", "FAGO"]) {
+      await page.goto("file://" + process.cwd() + "/index.html#exam");
+      await page.click("#knob-" + level);
+      await page.waitForTimeout(200);
+      await page.click("#mock-all");
+      await page.waitForTimeout(900);
     }
   }
-  console.log("errors", errs.slice(0, 20));
-  await b.close();
-  if (errs.length) process.exit(1);
+  console.log("errors", errors.slice(0, 20));
+  await browser.close();
+  if (errors.length) process.exit(1);
 })();

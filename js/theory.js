@@ -23,6 +23,8 @@
   const NAT_MINOR = [0, 2, 3, 5, 7, 8, 10];
 
   // ---------- seeded random ----------
+  // The generator is Mulberry32, a public-domain 32-bit generator by Tommy Ettinger; its internal names (s, t) follow
+  // the published version so the two can be compared.
   function rng(seed) {
     let s = seed >>> 0 || 1;
     const f = function () {
@@ -35,32 +37,34 @@
     f.int = (n) => Math.floor(f() * n);
     f.pick = (arr) => arr[Math.floor(f() * arr.length)];
     f.chance = (p) => f() < p;
+    // Fisher–Yates shuffle of a copy
     f.shuffle = (arr) => {
-      const a = arr.slice();
-      for (let i = a.length - 1; i > 0; i--) {
+      const shuffled = arr.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
         const j = Math.floor(f() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
       }
-      return a;
+      return shuffled;
     };
+    // pick one item from [[item, weight], ...] with probability proportional to its weight
     f.weighted = (pairs) => {
-      // [[item, weight], ...]
-      const tot = pairs.reduce((s, p) => s + p[1], 0);
-      let r = f() * tot;
-      for (const p of pairs) {
-        if ((r -= p[1]) < 0) return p[0];
+      const total = pairs.reduce((sum, pair) => sum + pair[1], 0);
+      let remaining = f() * total;
+      for (const pair of pairs) {
+        if ((remaining -= pair[1]) < 0) return pair[0];
       }
       return pairs[pairs.length - 1][0];
     };
     return f;
   }
+  // FNV-1a hash of a string (offset basis 2166136261, prime 16777619), used to turn a date and level into a seed
   function hashString(str) {
-    let h = 2166136261;
+    let hash = 2166136261;
     for (let i = 0; i < str.length; i++) {
-      h ^= str.charCodeAt(i);
-      h = Math.imul(h, 16777619);
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
     }
-    return h >>> 0;
+    return hash >>> 0;
   }
 
   // ---------- notes ----------
@@ -153,38 +157,38 @@
   // key signature: map letter -> alteration
   function keySig(k) {
     const sig = [0, 0, 0, 0, 0, 0, 0];
-    for (let d = 0; d < 7; d++) {
-      const p = degreePC(k, d);
-      sig[p.L] = p.a;
+    for (let deg = 0; deg < 7; deg++) {
+      const pitchClass = degreePC(k, deg);
+      sig[pitchClass.L] = pitchClass.a;
     }
     return sig;
   }
   function sigCount(k) {
-    return keySig(k).reduce((s, a) => s + a, 0);
+    return keySig(k).reduce((sum, a) => sum + a, 0);
   } // + sharps, - flats
   function relMajor(k) {
     if (k.mode === "major") return k;
-    const p = degreePC(k, 2);
-    return { t: p, mode: "major" };
+    const tonic = degreePC(k, 2);
+    return { t: tonic, mode: "major" };
   }
   function relMinor(k) {
     if (k.mode === "minor") return k;
-    const p = degreePC(k, 5);
-    return { t: p, mode: "minor" };
+    const tonic = degreePC(k, 5);
+    return { t: tonic, mode: "minor" };
   }
   function dominantKey(k) {
-    const p = degreePC(k, 4);
-    return { t: p, mode: k.mode };
+    const tonic = degreePC(k, 4);
+    return { t: tonic, mode: k.mode };
   }
   function subdominantKey(k) {
-    const p = degreePC(k, 3);
-    return { t: p, mode: k.mode };
+    const tonic = degreePC(k, 3);
+    return { t: tonic, mode: k.mode };
   }
 
   // transpose a pitch class / note by an interval given as (diatonic steps, semitones)
   function transposeNote(n, dSteps, semis) {
-    const d = dia(n) + dSteps;
-    const out = fromDia(d, 0);
+    const targetStep = dia(n) + dSteps;
+    const out = fromDia(targetStep, 0);
     out.a = midi(n) + semis - midi(out);
     return out;
   }
@@ -193,8 +197,8 @@
     return { t: { L: n.L, a: n.a }, mode: k.mode };
   }
   function keyIsSane(k) {
-    const c = Math.abs(sigCount(k));
-    return c <= 7 && Math.abs(k.t.a) <= 1;
+    const accidentals = Math.abs(sigCount(k));
+    return accidentals <= 7 && Math.abs(k.t.a) <= 1;
   }
 
   const INTERVALS = {
@@ -292,9 +296,9 @@
   };
   // build chord tones (pitch classes {L,a}) from root pc and quality
   function chordTones(rootPC, quality) {
-    const r = { L: rootPC.L, a: rootPC.a, o: 4 };
+    const rootNote = { L: rootPC.L, a: rootPC.a, o: 4 };
     return QUALITY[quality].map(([ds, ss]) => {
-      const n = transposeNote(r, ds, ss);
+      const n = transposeNote(rootNote, ds, ss);
       return { L: n.L, a: n.a };
     });
   }

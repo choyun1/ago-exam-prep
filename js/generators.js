@@ -163,7 +163,11 @@
     const events = H.toEvents(voiced, decor(0.3, 0.25), r);
     return {
       title: "Sight-reading",
-      prompt: opts.prompt || "Play at sight on manuals, with pedal optional. " + T.keyShort(key) + ".",
+      prompt:
+        opts.prompt ||
+        "Play this passage at sight on the manuals. It is in " +
+          T.keyShort(key) +
+          ", and you may add pedal if you like.",
       scores: [{ abc: render(key, meter, grandStaff(events)) }],
       audio: audioFrom(events, 72),
     };
@@ -184,10 +188,11 @@
     return {
       title: "Trio sight-reading",
       prompt:
-        (opts.prompt || "Sight-read this trio texture: right hand, left hand, and pedal on separate staves.") +
-        " Tempo ♩ = " +
+        (opts.prompt ||
+          "Sight-read this trio, which has the right hand, the left hand, and the pedal on separate staves.") +
+        " Play it at ♩ = " +
         tempo +
-        ". Choose a registration that separates the two manual lines.",
+        ", with a registration that separates the two manual lines.",
       scores: [{ abc: render(key, meter, staves, { bracket: true }) }],
       audio: audioFrom([events[0], events[1], [], events[3]], tempo),
     };
@@ -207,14 +212,14 @@
       voices: [{ id: names[i] + "v", events: events[voiceIndex] }],
     }));
     const clefNote = opts.cClefs
-      ? "Soprano clef, alto clef, tenor clef, and bass clef."
-      : "Soprano and alto in treble clef, tenor and bass in bass clef.";
+      ? "The four voices are in soprano, alto, tenor, and bass clefs."
+      : "The soprano and alto are in treble clef, and the tenor and bass are in bass clef.";
     return {
       title: opts.cClefs ? "Clef reading" : "Open-score sight-reading",
       prompt: "Play this four-part passage from open score at sight. " + clefNote + " Pedal by coupler is optional.",
       scores: [{ abc: render(key, meter, staves, { bracket: true }) }],
       audio: audioFrom(events, 72),
-      solution: { text: "Key: " + T.keyShort(key) + "\n" + analysisText(voiced) },
+      solution: { text: "The key is " + T.keyShort(key) + ".\n" + analysisText(voiced) },
     };
   };
 
@@ -236,7 +241,7 @@
     });
     const solutionScores = outs.map((x) => ({
       abc: render(x.k, meter, grandStaff(transposeEvents(events, x.ds, semisOf(x)))),
-      caption: x.label + " → " + T.keyShort(x.k),
+      caption: "Transposed " + x.label + ", the passage is in " + T.keyShort(x.k) + ".",
     }));
     function semisOf(x) {
       return picks.find((pick) => pick[0] === x.label)[1];
@@ -247,12 +252,15 @@
         "Transpose this passage " +
         outs.map((x) => x.label).join(", then ") +
         ". " +
-        (opts.pedal ? "Use pedals." : "Pedal optional.") +
+        (opts.pedal ? "Use the pedals." : "You may use the pedals or not.") +
         (opts.original === false
           ? " Don't play it in the original key first."
           : " You may play it once in the original key first."),
-      scores: [{ abc: render(key, meter, grandStaff(events)), caption: "Original: " + T.keyShort(key) }],
-      solution: { text: outs.map((x) => x.label + ": " + T.keyShort(x.k)).join("\n"), scores: solutionScores },
+      scores: [{ abc: render(key, meter, grandStaff(events)), caption: "The original is in " + T.keyShort(key) + "." }],
+      solution: {
+        text: "The transposed passages are below, each with its key.",
+        scores: solutionScores,
+      },
       audio: audioFrom(events, 76),
     };
   };
@@ -268,8 +276,8 @@
       Object.assign({}, e, { ann: H.figures(voiced.chords[e.ci], e.n, sig, events.suspensions[e.ci]) }),
     );
     const prompt = opts.written
-      ? "Realize the figured bass in writing: mostly three-voice right-hand chords above the given bass, following common-practice voice leading."
-      : "Realize this figured bass at the organ (chorale or short instrumental movement). Pedals optional.";
+      ? "Realize the figured bass in writing, mostly with three-voice right-hand chords above the given bass and with common-practice voice leading."
+      : "Realize this figured bass at the organ, as you would for a chorale or a short instrumental movement. You may use the pedals or not.";
     const staves = [
       { clef: "treble", voices: [{ id: "RH", events: events[3].map((e) => Object.assign({}, e, { hidden: true })) }] },
       { clef: "bass", voices: [{ id: "BC", events: bass }] },
@@ -305,8 +313,8 @@
       { clef: "bass", voices: [{ id: "B", events: bass }] },
     ];
     const prompt = opts.mixed
-      ? "Harmonize in four parts, continuously. Phrase 1 gives the melody (treble); the rest gives an unfigured bass. Pedals optional."
-      : opts.prompt || "Harmonize this melody in four parts at the keyboard. Pedals optional.";
+      ? "Harmonize this passage in four parts without stopping. The first phrase gives the melody in the treble, and the rest gives an unfigured bass. You may use the pedals or not."
+      : opts.prompt || "Harmonize this melody in four parts at the keyboard. You may use the pedals or not.";
     return {
       title: "Harmonization",
       prompt,
@@ -328,14 +336,17 @@
       const voiced = passage(r, key, [{ cadence: r.pick(["PAC", "PAC", "HC", "DC"]) }], "4/4");
       items.push(T.keyShort(key) + ":  " + voiced.chords.map((c) => c.sym).join(" – "));
       const events = H.toEvents(voiced, 0, r);
-      out.push({ abc: render(key, "4/4", grandStaff(events)), caption: T.keyShort(key) });
+      out.push({
+        abc: render(key, "4/4", grandStaff(events)),
+        caption: "This progression is in " + T.keyShort(key) + ".",
+      });
     }
     return {
       title: "Harmonic progressions",
       prompt:
         "Play each progression in four parts at the piano or organ, with smooth voice leading:\n" + items.join("\n"),
       scores: [],
-      solution: { text: "One voicing of each:", scores: out },
+      solution: { text: "Here is one voicing of each progression.", scores: out },
     };
   };
 
@@ -385,14 +396,14 @@
       title: "Aural dictation",
       prompt:
         (opts.prompt || "Notate what you hear.") +
-        " Play the tonic chord, then the excerpt four times, with 45 seconds between playings. " +
+        " Play the tonic chord, then the excerpt four times, with 45 seconds between playings. The tempo is " +
         tempoMark(meter, tempo) +
         ".",
       scores: [{ abc: render(key, meter, staves) }],
       audio: audioFrom(events, tempo, which),
       playTonic: key,
       repeats: 4,
-      solution: { text: "Key: " + T.keyShort(key), scores: [{ abc: render(key, meter, solStaves) }] },
+      solution: { text: "The key is " + T.keyShort(key) + ".", scores: [{ abc: render(key, meter, solStaves) }] },
     };
   };
 
@@ -431,7 +442,7 @@
     return {
       title: "Error detection",
       prompt:
-        "The printed hymn-style passage contains three errors. Listen (four playings) and circle each note that differs from what is played.",
+        "The printed hymn-style passage contains three errors. Listen to the four playings and circle each note that differs from what you hear.",
       scores: [{ abc: render(key, "4/4", grandStaff(shown)) }],
       audio: audioFrom(events, 69),
       playTonic: key,
@@ -519,11 +530,11 @@
     return {
       title: "Aural perception",
       prompt:
-        "Listen four times with the melodic score below (the top part), then answer. Generated chorale texture; the exam uses recorded organ music.",
+        "Listen four times while following the melodic score below, which shows the top part, and then answer the questions. The passage is a generated chorale texture, while the exam uses recorded organ music.",
       scores: [
         {
           abc: render(key, meter, [{ clef: "treble", voices: [{ id: "S", events: melody }] }]),
-          caption: "Melodic score",
+          caption: "The melodic score shows the top part.",
         },
       ],
       audio: audioFrom(events, 76),
@@ -531,7 +542,7 @@
       quiz: questions,
       repeats: 4,
       solution: {
-        text: "Key: " + T.keyShort(key) + ", meter " + meter + "\n" + analysisText(voiced),
+        text: "The key is " + T.keyShort(key) + " and the meter is " + meter + ".\n" + analysisText(voiced),
         scores: [{ abc: render(key, meter, grandStaff(events)) }],
       },
     };
@@ -650,26 +661,35 @@
     if (opts.episode) prompt += " Then write an episode leading to an entry in a related key.";
     if (opts.analysis)
       prompt =
-        "Fugue analysis: name the key, say whether the answer should be tonal or real, and give the first note of the answer. Then sketch the answer.";
+        "Name the key, say whether the answer should be tonal or real, and give the first note of the answer. Then sketch the answer.";
     const mutationAt = upFourth.lastIndexOf(true) + 2; // 1-based note number where the answer switches to the dominant
     const why = tonal
-      ? "Tonal. The head of the subject has ^5, which is answered by ^1 (and ^1 by ^5), so the answer starts in " +
+      ? "tonal. The head of the subject has ^5, which is answered by ^1 (and ^1 by ^5), so the answer starts in " +
         T.keyShort(key) +
         " and moves into " +
         T.keyShort(dominant) +
         " at note " +
         mutationAt +
         ", where a leap changes by one step."
-      : "Real. The head of the subject has no ^5, so the answer is the subject moved exactly up a perfect 5th, into " +
+      : "real. The head of the subject has no ^5, so the answer is the subject moved exactly up a perfect 5th, into " +
         T.keyShort(dominant) +
         ".";
     return {
       title: opts.analysis ? "Fugue analysis" : "Fugue",
       prompt,
-      scores: [{ abc: oneStaff(shift(subj, octFor(startVoice)), clefFor(startVoice)), caption: "Subject" }],
+      scores: [
+        { abc: oneStaff(shift(subj, octFor(startVoice)), clefFor(startVoice)), caption: "This is the subject." },
+      ],
       solution: {
-        text: "Key: " + T.keyShort(key) + ".\nAnswer: " + why + "\nThe answer begins on " + T.name(ans[0].n) + ".",
-        scores: [{ abc: oneStaff(ans), caption: "Answer" }],
+        text:
+          "The key is " +
+          T.keyShort(key) +
+          ".\nThe answer is " +
+          why +
+          "\nThe answer begins on " +
+          T.name(ans[0].n) +
+          ".",
+        scores: [{ abc: oneStaff(ans), caption: "This is the answer." }],
       },
       audio: audioFrom([subj], 84),
     };
@@ -742,7 +762,7 @@
           ground.name +
           ", " +
           T.keyShort(key) +
-          "). Plan a shape: thin texture first, building to a climax, with one contrasting variation (a change of figuration or manual).",
+          "). Plan the shape of the set, starting with a thin texture and building to a climax, and include one contrasting variation with a change of figuration or manual.",
         scores: [
           {
             abc: H.renderABC({
@@ -753,7 +773,7 @@
           },
         ],
         solution: {
-          text: "Ideas: (1) chordal statement; (2) running eighths in the RH; (3) imitation between hands; (4) a quiet, solo-reed variation; (5) broken-chord figuration; (6) full plenum, perhaps with the ground in octaves.",
+          text: "One possible plan starts with a chordal statement, then has running eighths in the right hand, imitation between the hands, a quiet variation on a solo reed, and broken-chord figuration, and ends on the full plenum, perhaps with the ground in octaves.",
         },
       };
     }
@@ -764,10 +784,10 @@
         prompt:
           "Improvise a brief prelude on the hymn tune " +
           tune +
-          ". Choose a form before you start: a cantus firmus in the soprano or tenor, a trio, or a fughetta on the first phrase.",
+          ". Before you start, choose a form, such as a cantus firmus in the soprano or tenor, a trio, or a fughetta on the first phrase.",
         scores: [],
         solution: {
-          text: "Check: the tune must stay recognizable; phrase ends should cadence; aim for about 1½–2½ minutes.",
+          text: "Keep the tune recognizable, cadence at the ends of its phrases, and aim for about 1½ to 2½ minutes.",
         },
       };
     }
@@ -780,10 +800,10 @@
           chant[0] +
           " (" +
           chant[1] +
-          "). Keep the modal flavor: use the final and reciting tone as cadence points and avoid leading-tone cadences unless deliberate.",
+          "). Keep the sound of the mode by cadencing on the final and the reciting tone, and avoid leading-tone cadences unless you want one.",
         scores: [],
         solution: {
-          text: "Approaches: chant as a pedal cantus firmus under flowing modal counterpoint; chant phrases in the soprano, harmonized in parallel triads or quartal sonorities; or a short versicle-style setting in the French manner.",
+          text: "You could put the chant in the pedal as a cantus firmus under flowing modal counterpoint, put its phrases in the soprano and harmonize them in parallel triads or quartal chords, or write a short versicle-style setting in the French manner.",
         },
       };
     }
@@ -803,7 +823,7 @@
           T.keyShort(key) +
           ". The first phrase modulates to " +
           T.keyShort(target) +
-          "; the second returns home. Make both cadences clear.",
+          ", and the second returns to the home key. Make both cadences clear.",
         scores: [
           {
             abc: H.renderABC({
@@ -811,16 +831,16 @@
               meter: "4/4",
               staves: [{ clef: "treble", voices: [{ id: "M", events: events }] }],
             }),
-            caption: "Motif",
+            caption: "This is the motif.",
           },
         ],
         solution: {
           text:
-            "Plan: phrase 1 = motif + sequence, pivot chord into " +
+            "One plan has the motif and a sequence in phrase 1, then a pivot chord into " +
             T.keyShort(target) +
-            ", PAC there. Phrase 2 = motif in the new key, return via the V7 of " +
+            " and a perfect authentic cadence there. Phrase 2 starts with the motif in the new key, returns through the V7 of " +
             T.keyShort(key) +
-            ", PAC at home.",
+            ", and ends with a perfect authentic cadence in the home key.",
         },
       };
     }
@@ -842,7 +862,7 @@
         scores: [],
         solution: {
           text:
-            "Route: find a pivot chord common to both keys, or move by sequence through the circle of fifths, then establish " +
+            "Find a pivot chord common to both keys, or move by sequence through the circle of fifths, and then establish " +
             T.keyShort(toKey) +
             "'s dominant with a clear pedal point.",
         },
@@ -855,7 +875,7 @@
     return {
       title: "Improvisation: ternary form",
       prompt:
-        "Improvise a piece of 3–4 minutes in ternary form (ABA) on this theme. The B section needs a clearly identifiable secondary theme in a contrasting key and texture.",
+        "Improvise a piece of 3 to 4 minutes in ternary form (ABA) on this theme. The B section needs a clearly identifiable secondary theme, and a contrasting key and texture will help it stand out.",
       scores: [
         {
           abc: H.renderABC({
@@ -863,16 +883,16 @@
             meter: voiced.meter,
             staves: [{ clef: "treble", voices: [{ id: "M", events: events[3] }] }],
           }),
-          caption: "Theme",
+          caption: "This is the theme.",
         },
       ],
       solution: {
         text:
-          "Plan: A in " +
+          "One plan states the theme in " +
           T.keyShort(key) +
-          " (state the theme, develop briefly); B in " +
+          " and develops it briefly, moves to " +
           T.keyShort(key.mode === "major" ? T.relMinor(key) : T.relMajor(key)) +
-          " or the subdominant, new registration; retransition on a dominant pedal; A shortened, with a coda.",
+          " or the subdominant with a new registration for B, returns over a dominant pedal, and ends with a shortened A and a coda.",
       },
     };
   };
@@ -909,16 +929,18 @@
     return {
       title: "Composition",
       prompt:
-        "Continue and conclude this organ passage in about 16 measures (" +
+        "Continue and finish this organ passage in about 16 measures. It is marked " +
         tempo +
-        "; manuals " +
+        ", with " +
         manuals +
-        ", pedal " +
+        " on the manuals and " +
         pedal +
-        "). Keep the style and texture consistent and write idiomatically for the instrument; develop the opening motive and cadence clearly at the end. You don't need to copy out the given measures.",
-      scores: [{ abc: render(key, meter, staves, { organ: true, noBrace: true }), caption: "Given opening" }],
+        " in the pedal. Keep the style and texture consistent, write idiomatically for the organ, develop the opening motive, and end with a clear cadence. You don't need to copy out the given measures.",
+      scores: [
+        { abc: render(key, meter, staves, { organ: true, noBrace: true }), caption: "This is the given opening." },
+      ],
       solution: {
-        text: "Self-check: does it modulate and return? Is the motive developed (sequence, inversion, fragmentation)? Are the cadences clear? Is the texture playable by two hands and feet, and does the pedal line suit the registration?",
+        text: "When you check your work, see that it modulates and returns, that the motive is developed by sequence, inversion, or fragmentation, that the cadences are clear, that two hands and feet can play the texture, and that the pedal line suits the registration.",
       },
     };
   };
@@ -976,11 +998,11 @@
             meter: "4/4",
             staves: [{ clef: "treble", voices: [{ id: "CF", events: cantusEvents }] }],
           }),
-          caption: "Cantus firmus (" + modeName + ")",
+          caption: "This is the cantus firmus, in the " + modeName + " mode.",
         },
       ],
       solution: {
-        text: "Self-check: first and last intervals perfect; cadence via the 2–1 / 7–8 clausulae with the leading tone raised where appropriate (except in Phrygian); leaps recovered by step in the opposite direction.",
+        text: "When you check your work, see that the first and last intervals are perfect, that the cadences use the 2–1 and 7–8 clausulae with the leading tone raised where the mode allows it (not in Phrygian), and that each leap is followed by a step in the opposite direction.",
       },
     };
   };
@@ -1056,19 +1078,19 @@
     return {
       title: choral ? "Choral analysis" : "Analysis",
       prompt:
-        "Score to use (" +
-        where +
-        "): " +
+        "Use a score of " +
         piece +
-        ". Pretend you don't know the composer; answer as on the exam:\n" +
+        " (" +
+        where +
+        "). Answer as you would on the exam, as if you didn't know the composer.\n" +
         questions.map((question, i) => i + 1 + ". " + question).join("\n") +
         (/Symphony/.test(piece) ? "\nRead the transposing instruments at sounding pitch when you name chords." : ""),
       scores: [],
       solution: {
         text:
-          "Time yourself: about " +
+          "Give yourself about " +
           (choral ? "35" : "70") +
-          " minutes for this item. Check your answers against a published analysis or with a colleague.",
+          " minutes for this item, then check your answers against a published analysis or with a colleague.",
       },
     };
   };
@@ -1085,11 +1107,11 @@
     return {
       title: "Essay",
       prompt:
-        "2027 topic: The American Symphonic Organ: Its Development and Associated Repertoire. Choose one and write for about an hour:\n" +
+        'The 2027 essay subject is "The American Symphonic Organ: Its Development and Associated Repertoire." The exam gives three topics of its own; the three below were written for this app as practice. Choose one and write for about an hour.\n' +
         pick.map((topic, i) => i + 1 + ". " + topic).join("\n"),
       scores: [],
       solution: {
-        text: "Graders look for an argument, specific instruments with dates and builders, named repertoire, and command of terminology. Outline for 10 minutes before writing.",
+        text: "A strong essay makes an argument and supports it with specific instruments, their builders and dates, named repertoire, and accurate terminology. Spend about 10 minutes on an outline before you write.",
       },
     };
   };
@@ -1111,10 +1133,10 @@
       prompt:
         "Orchestrate this keyboard passage for " +
         ensemble +
-        ". Write transposing instruments in their written keys and stay within practical ranges.",
+        ". Write the transposing instruments at their written pitch and keep every part within a practical range.",
       scores: [{ abc: render(key, "4/4", grandStaff(events)) }],
       solution: {
-        text: "Check: B♭ clarinet and trumpet written a major 2nd higher; A clarinet a minor 3rd higher; F horn and English horn a perfect 5th higher; double bass an octave higher than sounding.",
+        text: "Check the transpositions: the B♭ clarinet and trumpet are written a major 2nd higher than they sound, the A clarinet a minor 3rd higher, the F horn and English horn a perfect 5th higher, and the double bass an octave higher.",
       },
     };
   };
@@ -1137,14 +1159,14 @@
       prompt:
         "Compose a work for unaccompanied " +
         voiceParts +
-        ' voices on the text: "' +
+        ' voices on the text "' +
         text +
-        '" About ' +
+        '" Make it about ' +
         measures +
-        " measures. Imaginative, singable, with clear structure.",
+        " measures long. The requirements ask for musical imagination and a clear structure, and the parts should be singable.",
       scores: [],
       solution: {
-        text: "Self-check: natural word stress on strong beats; each part singable (ranges, no awkward leaps); a clear harmonic plan with at least one tonicization; a textural contrast (homophony vs. imitation).",
+        text: "When you check your work, see that stressed syllables fall on strong beats, that each part is singable in range and without awkward leaps, that the harmony has a clear plan with at least one tonicization, and that the texture contrasts homophony with imitation.",
       },
     };
   };
@@ -1201,14 +1223,16 @@
     return {
       title: "Rehearsal and direction",
       prompt:
-        "The examiners ask you to rehearse a section of " +
+        "Suppose the examiners ask you to rehearse a section of " +
         piece +
-        " with four singers for about 8 minutes. Plan your rehearsal: what you will fix first, how you will demonstrate, and how you will check it worked. Focus areas they will listen for: " +
-        pick.join("; ") +
+        " with a choir of four singers, since the requirements promise at least four (SATB). Plan about 8 minutes of rehearsal (a practice length; the requirements set none), saying what you will fix first, how you will demonstrate, and how you will check that it worked. In this piece, work especially on " +
+        pick[0] +
+        ", and also on " +
+        pick[1] +
         ".",
       scores: [],
       solution: {
-        text: "Strong rehearsals: start by singing through, diagnose, fix with one specific instruction at a time, re-sing, and end with a run in context. Keep talking to a minimum and conduct the pulse clearly.",
+        text: "A good rehearsal starts with a sing-through, finds the problems, fixes them one specific instruction at a time with a repeat after each, and ends with a run in context. Keep talking to a minimum and conduct the pulse clearly.",
       },
     };
   };
@@ -1236,11 +1260,13 @@
     compositionStart: ALDWELL,
     cantusFirmus: "Fux, Gradus ad Parnassum (1725), trans. Mann; Jeppesen, Counterpoint (1939)",
     analysis: "Caplin, Classical Form (1998); Kostka, Payne & Almén, Tonal Harmony",
-    essay: "Topic as stated for FAGO F9 in the 2027 requirements",
+    essay:
+      "Subject as stated for FAGO F9 in the 2027 requirements; the three practice topics are written for this app, since the exam sets its own",
     orchestration: "Samuel Adler, The Study of Orchestration (4th ed., 2016): transpositions and ranges",
     choralComposition: "Topic as stated for FAGO F12 in the 2027 requirements",
     rehearsal:
-      "Repertoire as listed for ChM Ch1 in the 2027 requirements; " + "Collins, Teaching Choral Music (2nd ed., 1999)",
+      "Repertoire and choir size as listed for ChM Ch1 in the 2027 requirements; " +
+      "Collins, Teaching Choral Music (2nd ed., 1999)",
   };
 
   const api = {

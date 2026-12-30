@@ -137,6 +137,68 @@ for (const [si, sub] of Gen.SUBJECTS.entries()) {
   }
 }
 
+// ---- 2b. Fugue answers follow the tonal and real answer rules the README states ----
+// Worked out from pitches alone, without answerFor's own reasoning. The head is the subject's opening run of tonics
+// and dominants. A real answer (head without ^5) moves every note up a perfect 5th. A tonal answer (head with ^5)
+// answers each head ^5 with ^1 (up a perfect 4th) and each head ^1 with ^5 (up a perfect 5th); after the head it stays
+// a 4th up in the tonic key's scale until it changes over to a 5th up once, and stays there.
+const semitoneClass = (x) => ((x % 12) + 12) % 12;
+const sameNote = (x, y) => semitoneClass(T.midi(x)) === semitoneClass(T.midi(y)) && (T.dia(x) - T.dia(y)) % 7 === 0;
+for (const [si, sub] of Gen.SUBJECTS.entries()) {
+  for (const [l, a] of Theory.KEY_LIST[sub.mode]) {
+    const key = T.mkKey(l, a, sub.mode);
+    if (Math.abs(T.sigCount(key)) > 3) continue;
+    const { subj, ans, tonal } = Gen.answerFor(sub, key);
+    const where = "subject " + (si + 1) + " in " + T.keyName(key);
+    const tonicNote = { L: key.t.L, a: key.t.a, o: 4 };
+    const dominantNote = T.transposeNote(tonicNote, 4, 7);
+    const isTonic = (n) => sameNote(n, tonicNote),
+      isDominant = (n) => sameNote(n, dominantNote);
+    let headLength = 0;
+    while (headLength < subj.length && (isTonic(subj[headLength].n) || isDominant(subj[headLength].n))) headLength++;
+    const headHasDominant = subj.slice(0, headLength).some((e) => isDominant(e.n));
+    if (tonal !== headHasDominant)
+      fail(
+        "fugue answer kind",
+        where +
+          ": called " +
+          (tonal ? "tonal" : "real") +
+          ", but the head " +
+          (headHasDominant ? "has" : "has no") +
+          " ^5",
+      );
+    // the interval from each subject note to its answer note: "5" for a perfect 5th up, "4" for a perfect 4th up
+    const moves = subj.map((e, i) => {
+      const steps = T.dia(ans[i].n) - T.dia(e.n),
+        semitones = T.midi(ans[i].n) - T.midi(e.n);
+      if (semitoneClass(semitones) === 7 && ((steps % 7) + 7) % 7 === 4) return "5";
+      // A 4th up stays in the tonic key's scale (natural minor in minor), so it is perfect except where the scale
+      // makes it augmented (^4 to ^7, and ^6 to ^2 in minor).
+      if (((steps % 7) + 7) % 7 === 3) {
+        if (semitoneClass(semitones) === 5) return "4";
+        const degree = (((e.n.L - key.t.L) % 7) + 7) % 7;
+        const scale = key.mode === "major" ? [0, 2, 4, 5, 7, 9, 11] : [0, 2, 3, 5, 7, 8, 10];
+        const tonicClass = semitoneClass(T.midi(tonicNote));
+        if (semitoneClass(T.midi(ans[i].n)) === semitoneClass(tonicClass + scale[(degree + 3) % 7])) return "4";
+      }
+      return "?";
+    });
+    if (moves.includes("?"))
+      fail("fugue answer interval", where + ": a note is answered by neither a perfect 4th nor 5th");
+    if (!headHasDominant && moves.some((m) => m !== "5"))
+      fail("real answer", where + ": not every note moves up a 5th");
+    if (headHasDominant) {
+      for (let i = 0; i < headLength; i++) {
+        const want = isDominant(subj[i].n) ? "4" : "5";
+        if (moves[i] !== want)
+          fail("tonal answer head", where + ", note " + (i + 1) + ": head note answered by the wrong interval");
+      }
+      const rest = moves.slice(headLength).join("");
+      if (!/^4*5*$/.test(rest)) fail("tonal answer mutation", where + ": after the head the answer is " + rest);
+    }
+  }
+}
+
 // ---- 3. Decorated passages: no parallel 5ths/8ves on any eighth, suspensions resolve down by step ----
 let susCount = 0;
 for (let s = 1; s <= 150; s++) {

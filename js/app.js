@@ -12,17 +12,17 @@
 
   // ---------- storage (best-effort) ----------
   const store = {
-    get(k, d) {
+    get(name, fallback) {
       try {
-        const v = localStorage.getItem("agoprep:" + k);
-        return v == null ? d : JSON.parse(v);
+        const stored = localStorage.getItem("agoprep:" + name);
+        return stored == null ? fallback : JSON.parse(stored);
       } catch (e) {
-        return d;
+        return fallback;
       }
     },
-    set(k, v) {
+    set(name, value) {
       try {
-        localStorage.setItem("agoprep:" + k, JSON.stringify(v));
+        localStorage.setItem("agoprep:" + name, JSON.stringify(value));
       } catch (e) {
         /* storage unavailable */
       }
@@ -35,13 +35,15 @@
   // handlers; children are elements or strings. It is used on nearly every line of the UI, so it keeps a short name.
   const h = (tag, attrs, ...kids) => {
     const el = document.createElement(tag);
-    for (const k in attrs || {}) {
-      if (k === "class") el.className = attrs[k];
-      else if (k === "text") el.textContent = attrs[k];
-      else if (k.startsWith("on")) el.addEventListener(k.slice(2), attrs[k]);
-      else if (attrs[k] !== false && attrs[k] != null) el.setAttribute(k, attrs[k]);
+    for (const name in attrs || {}) {
+      const value = attrs[name];
+      if (name === "class") el.className = value;
+      else if (name === "text") el.textContent = value;
+      else if (name.startsWith("on")) el.addEventListener(name.slice(2), value);
+      else if (value !== false && value != null) el.setAttribute(name, value);
     }
-    for (const c of kids.flat()) if (c != null) el.append(c.nodeType ? c : document.createTextNode(c));
+    for (const child of kids.flat())
+      if (child != null) el.append(child.nodeType ? child : document.createTextNode(child));
     return el;
   };
   const ymd = (d) =>
@@ -68,6 +70,7 @@
     if (q.trains) out.push(cite("Exam items", q.trains + ", per ", reqLink()));
     return out;
   }
+  const dayCount = (count) => count + (count === 1 ? " day" : " days");
   const fmtDate = (s) =>
     new Date(s + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
@@ -126,8 +129,8 @@
     $("#countdown").textContent =
       days >= 0
         ? level === "SPC"
-          ? "SPC window closes in " + days + " days"
-          : levelObj().short + " exam in " + days + " days"
+          ? "The SPC exam window closes in " + dayCount(days) + "."
+          : "The " + levelObj().short + " exam is in " + dayCount(days) + "."
         : "";
   }
 
@@ -528,9 +531,11 @@
           h(
             "p",
             { class: "muted small-note" },
-            "In the exam, the tonic chord is played first, then the excerpt " +
-              ex.repeats +
-              " times with 45 seconds between playings.",
+            ex.playTonic
+              ? "In the exam, the tonic chord and a measure of metronome come first, then the excerpt " +
+                  ex.repeats +
+                  " times with 45 seconds between playings. The app plays the chord but not the metronome."
+              : "In the exam, the excerpt is played " + ex.repeats + " times with 45 seconds between playings.",
           ),
         );
     }
@@ -681,7 +686,7 @@
     );
     const mockLabel = h("span", { class: "muted" }, "Or generate items one at a time.");
     main.append(h("div", { class: "toolbar" }, mockBtn, mockLabel));
-    main.append(h("p", { class: "muted" }, levelInfo.where + " Total " + total + " points."));
+    main.append(h("p", { class: "muted" }, levelInfo.where + " The exam has " + total + " points in all."));
     levelInfo.sections.forEach((sec) => {
       const section = h("section", { class: "exam-section" }, h("h3", {}, sec.name));
       sec.items.forEach((it) => section.append(itemRow(it)));
@@ -815,9 +820,16 @@
       .flatMap((s) => s.items)
       .filter((it) => it.kind === "written" || it.kind === "knowledge");
     const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    // the written items take turns on Saturdays, one a week, counted in whole weeks from Monday, Jan. 4, 2027, so the
+    // item changes every Monday and is the same for everyone that week
+    const weekNumber = Math.floor(daysBetween("2027-01-04", todayStr()) / 7);
+    const saturdayItem = writtenItems.length
+      ? writtenItems[((weekNumber % writtenItems.length) + writtenItems.length) % writtenItems.length]
+      : null;
     const grid = h("div", { class: "week" });
     daysOfWeek.forEach((d, i) => {
-      // two keyboard items a day, three days apart in the rotation, so each comes back twice a week
+      // two keyboard items a day, three places apart in the list. With six items each comes twice a week; with seven
+      // (AAGO), two of them come once and the others twice, and with two (SPC, ChM) both come every day.
       const first = keyboardItems[i % Math.max(1, keyboardItems.length)],
         second = keyboardItems[(i + 3) % Math.max(1, keyboardItems.length)];
       const items = [first, second].filter((x, j, arr) => x && arr.indexOf(x) === j);
@@ -828,8 +840,8 @@
           h("span", { class: "day-n" }, d),
           items.map((x) => h("span", { class: "chip" }, x.id + " " + x.name)),
           h("span", { class: "chip quiz" }, "Daily quiz"),
-          i === 5 && writtenItems.length
-            ? h("span", { class: "chip written" }, "Timed: " + writtenItems[0].id + "…")
+          i === 5 && saturdayItem
+            ? h("span", { class: "chip written" }, "Timed " + saturdayItem.id + " " + saturdayItem.name)
             : null,
         ),
       );
@@ -842,7 +854,8 @@
         h(
           "p",
           { class: "muted" },
-          "Each day has about 25 minutes of keyboard skills plus repertoire. The written items rotate through Saturdays.",
+          "Each day has about 25 minutes of keyboard skills plus repertoire. On Saturdays you do one written item under exam timing, and the written items take turns, one each week." +
+            (saturdayItem ? " This week's is " + saturdayItem.id + ", " + saturdayItem.name + "." : ""),
         ),
         grid,
       ),
