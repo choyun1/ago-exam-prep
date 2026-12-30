@@ -1030,6 +1030,46 @@
     "Mozart, Symphony No. 40 in G minor, K. 550, third movement (horns in G and B♭)",
     "Beethoven, Symphony No. 1 in C major, Op. 21, third movement (horns in C)",
   ];
+  // CAGO C13 asks for "a short binary or ternary piece", and its first question asks which of the two it is, so
+  // the CAGO list holds only pieces whose form a published index records as binary or ternary. Each entry keeps
+  // the form as that index labels it (rounded binary is a kind of binary form; compound ternary is ternary with
+  // sections that are themselves binary), and the solution shows it so the reader can check their answer. The
+  // prompt leaves the form out, because naming it would give the answer away.
+  const UTK_INDEX = "Music Theory Materials (University of Tennessee, Knoxville), Composition Index: ";
+  const UTK_BINARY = UTK_INDEX + "Binary Form, https://musictheorymaterials.utk.edu/composition-index-binary-form";
+  const UTK_ROUNDED =
+    UTK_INDEX + "Rounded Binary Form, https://musictheorymaterials.utk.edu/composition-index-rounded-binary-form";
+  const UTK_TERNARY = UTK_INDEX + "Ternary Form, https://musictheorymaterials.utk.edu/composition-index-ternary-form";
+  const BINARY_TERNARY_PIECES = [
+    { piece: "Chopin, Prelude in E minor, Op. 28 No. 4", form: "binary", src: UTK_BINARY },
+    { piece: "Chopin, Prelude in B minor, Op. 28 No. 6", form: "binary", src: UTK_BINARY },
+    { piece: "Chopin, Prelude in A major, Op. 28 No. 7", form: "binary", src: UTK_BINARY },
+    { piece: "Chopin, Prelude in C minor, Op. 28 No. 20", form: "binary", src: UTK_BINARY },
+    { piece: "Brahms, Waltz, Op. 39 No. 3", form: "binary", src: UTK_BINARY },
+    { piece: 'Schumann, Album for the Young, Op. 68 No. 4 "Ein Choral"', form: "binary", src: UTK_BINARY },
+    { piece: "Mozart, Allegro in B♭ major, K. 3", form: "rounded binary", src: UTK_ROUNDED },
+    { piece: 'Schumann, Album for the Young, Op. 68 No. 1 "Melodie"', form: "rounded binary", src: UTK_ROUNDED },
+    { piece: 'Schumann, Album for the Young, Op. 68 No. 2 "Soldatenmarsch"', form: "rounded binary", src: UTK_ROUNDED },
+    {
+      piece: 'Schumann, Album for the Young, Op. 68 No. 10 "Fröhlicher Landmann"',
+      form: "rounded binary",
+      src: UTK_ROUNDED,
+    },
+    {
+      piece: 'Schumann, Album for the Young, Op. 68 No. 17 "Kleiner Morgenwanderer"',
+      form: "rounded binary",
+      src: UTK_ROUNDED,
+    },
+    { piece: 'Schumann, Album for the Young, Op. 68 No. 3 "Trällerliedchen"', form: "ternary", src: UTK_TERNARY },
+    { piece: 'Schumann, Album for the Young, Op. 68 No. 8 "Wilder Reiter"', form: "ternary", src: UTK_TERNARY },
+    { piece: 'Schumann, Album for the Young, Op. 68 No. 9 "Volksliedchen"', form: "ternary", src: UTK_TERNARY },
+    { piece: 'Schumann, "Vogel als Prophet", Waldszenen, Op. 82 No. 7', form: "ternary", src: UTK_TERNARY },
+    { piece: "Mendelssohn, Song without Words, Op. 19b No. 1", form: "ternary", src: UTK_TERNARY },
+    { piece: "Brahms, Intermezzo in A major, Op. 76 No. 6", form: "ternary", src: UTK_TERNARY },
+    { piece: "Brahms, Intermezzo in A major, Op. 118 No. 2", form: "compound ternary", src: UTK_TERNARY },
+    { piece: "Chopin, Mazurka in A minor, Op. 7 No. 2", form: "compound ternary", src: UTK_TERNARY },
+    { piece: "Schubert, Moment musical in A♭ major, Op. 94 No. 6, D. 780", form: "compound ternary", src: UTK_TERNARY },
+  ];
   // ChM Ch4 is the analysis of a choral work. All public domain in the U.S.; scores on IMSLP or CPDL.
   const CHORAL_PIECES = [
     'Tallis, "If ye love me"',
@@ -1072,7 +1112,8 @@
   };
   G.analysis = function (r, opts) {
     const choral = opts.level === "ChM";
-    const piece = r.pick(choral ? CHORAL_PIECES : ANALYSIS_PIECES);
+    const formPiece = opts.level === "CAGO" ? r.pick(BINARY_TERNARY_PIECES) : null;
+    const piece = formPiece ? formPiece.piece : r.pick(choral ? CHORAL_PIECES : ANALYSIS_PIECES);
     const questions = ANALYSIS_QUESTIONS[opts.level] || ANALYSIS_QUESTIONS.AAGO;
     const where = choral ? "IMSLP or CPDL have public-domain editions" : "IMSLP has a public-domain edition";
     return {
@@ -1090,7 +1131,12 @@
         text:
           "Give yourself about " +
           (choral ? "35" : "70") +
-          " minutes for this item, then check your answers against a published analysis or with a colleague.",
+          " minutes for this item, then check your answers against a published analysis or with a colleague." +
+          (formPiece
+            ? " The composition index of Music Theory Materials (University of Tennessee, Knoxville) lists this piece as " +
+              formPiece.form +
+              "."
+            : ""),
       },
     };
   };
@@ -1259,7 +1305,9 @@
     improv: "Gerre Hancock, Improvising: How to Master the Art (1994); Jeffrey Brillhart, Breaking Free (2011)",
     compositionStart: ALDWELL,
     cantusFirmus: "Fux, Gradus ad Parnassum (1725), trans. Mann; Jeppesen, Counterpoint (1939)",
-    analysis: "Caplin, Classical Form (1998); Kostka, Payne & Almén, Tonal Harmony",
+    analysis:
+      "Caplin, Classical Form (1998); Kostka, Payne & Almén, Tonal Harmony; the forms of the CAGO pieces from the " +
+      "composition index of Music Theory Materials (University of Tennessee, Knoxville)",
     essay:
       "Subject as stated for FAGO F9 in the 2027 requirements; the three practice topics are written for this app, since the exam sets its own",
     orchestration: "Samuel Adler, The Study of Orchestration (4th ed., 2016): transpositions and ranges",
@@ -1286,6 +1334,7 @@
     HYMN_TUNES,
     CHANTS,
     analysisText,
+    BINARY_TERNARY_PIECES,
   };
   root.Gen = api;
   if (typeof module !== "undefined") module.exports = api;
