@@ -381,8 +381,8 @@
             "p",
             {},
             right / qs.length >= 0.7
-              ? "Above the 70% pass line."
-              : "Below the 70% pass line. Missed facts come back tomorrow.",
+              ? "Your score is above the 70% pass line."
+              : "Your score is below the 70% pass line. Questions you missed come back tomorrow.",
           ),
           h(
             "div",
@@ -528,7 +528,9 @@
           h(
             "p",
             { class: "muted small-note" },
-            "Exam procedure: tonic chord, then " + ex.repeats + " playings with 45 seconds between them.",
+            "In the exam, the tonic chord is played first, then the excerpt " +
+              ex.repeats +
+              " times with 45 seconds between playings.",
           ),
         );
     }
@@ -724,8 +726,8 @@
           "p",
           { class: "muted small-note" },
           it.kind === "rep"
-            ? "Prepared repertoire: practice at the organ and record yourself."
-            : "Prepared at the instrument; nothing to generate.",
+            ? "This is prepared repertoire, so practice it at the organ and record yourself."
+            : "You prepare this item at the instrument, so the app has no exercise for it.",
         ),
       );
     }
@@ -749,29 +751,33 @@
           h("p", { class: "eyebrow" }, "Study plan"),
           h("h2", {}, levelInfo.name + ": " + weeks + " weeks to go"),
         ),
-        h("p", { class: "muted" }, "Based on " + fmtDate(today) + " → " + fmtDate(examDate) + "."),
+        h(
+          "p",
+          { class: "muted" },
+          "This plan runs from " + fmtDate(today) + " to the exam on " + fmtDate(examDate) + ".",
+        ),
       ),
     );
     const phases = [
       [
-        "Foundation",
+        "Learning the material",
         0.35,
-        "Learn the repertoire; start a daily 25-minute keyboard-skills block; take the daily quiz. Work one past exam's written items untimed each week.",
+        "Learn the repertoire, start 25 minutes of keyboard skills a day, and take the daily quiz. Once a week, work through the written items of one past exam without a time limit.",
       ],
       [
-        "Build",
+        "Weekly rotation of every item",
         0.4,
-        "Rotate every keyboard item through the week (below). One timed written item each weekend. Lessons or a coach every 2–3 weeks.",
+        "Rotate every keyboard item through the week, as in the practice week below. Do one timed written item each weekend, and have a lesson or coaching session every 2 to 3 weeks.",
       ],
       [
         "Mock exams",
         0.17,
-        "A full section under exam conditions every week, alternating practical and written. Play repertoire on unfamiliar organs.",
+        "Each week, take one full section under exam conditions, alternating between the practical and the written. Play your repertoire on organs you don't know.",
       ],
       [
-        "Taper",
+        "The last weeks before the exam",
         0.08,
-        "Run repertoire in recital order; short keyboard-skill warmups only; review missed quiz topics; rest.",
+        "Play the repertoire through in recital order, keep keyboard skills to short warmups, review the quiz topics you missed, and rest.",
       ],
     ];
     let cursor = today;
@@ -797,8 +803,7 @@
         h(
           "p",
           { class: "note" },
-          levelInfo.deadline +
-            ". You can sit one section now and the other later; passed sections count for five years.",
+          "You can take one section now and the other later, and a section you pass counts for five years. The application dates are listed under Exam items.",
         ),
       );
 
@@ -837,7 +842,7 @@
         h(
           "p",
           { class: "muted" },
-          "About 25 minutes of skills a day plus repertoire. Rotate through the written items on Saturdays.",
+          "Each day has about 25 minutes of keyboard skills plus repertoire. The written items rotate through Saturdays.",
         ),
         grid,
       ),
@@ -871,5 +876,5 @@
   window.addEventListener("hashchange", route);
   drawKnobs();
   route();
-  if (!FACTS.length) console.warn("No question bank loaded; daily quiz uses generated drills only.");
+  if (!FACTS.length) console.warn("The question bank did not load, so the daily quiz uses generated drills only.");
 })();

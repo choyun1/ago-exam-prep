@@ -968,7 +968,7 @@
       prompt:
         "Write two (or three) voices above or below this cantus firmus in the " +
         modeName +
-        ' mode, in the style of Palestrina: mostly stepwise, consonant downbeats, suspensions prepared and resolved, no parallel perfect intervals. Set the text "Kyrie eleison" with correct syllable stress.',
+        ' mode, in the style of Palestrina: mostly stepwise, consonant downbeats, suspensions prepared and resolved, and no parallel perfect intervals. Set the text "Kyrie eleison" with correct syllable stress.',
       scores: [
         {
           abc: H.renderABC({

@@ -1,4 +1,4 @@
-/* Core pitch, key and chord spelling. No dependencies.
+/* Core pitch, key, and chord spelling. No dependencies.
  *
  * Glossary of the short names used here and in harmony.js, generators.js and drills.js:
  *   note      { L, a, o }: L = letter 0–6 (C D E F G A B), a = alteration in semitones (-1 flat, 1 sharp, 2 double sharp),
@@ -11,7 +11,7 @@
  *   inv       inversion: 0 root position, 1 first, 2 second, 3 third.
  *   r         a seeded random-number generator from rng(); same seed, same exercise.
  *   n, k      a note and a key (the objects above).
- *   T, H, Gen the Theory, Harmony and Gen (generators.js) modules; D and G are the tables of drills and generators.
+ *   T, H, Gen the Theory, Harmony, and Gen (generators.js) modules; D and G are the tables of drills and generators.
  *   i, j      loop counters and array indexes.
  * The parameter of a one-line callback (x, c, e, s, ...) may stay short, since its meaning is on the same line. */
 (function (root) {
