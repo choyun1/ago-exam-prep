@@ -315,21 +315,12 @@
     }
     // parallel / consecutive perfect intervals
     for (let i = 0; i < 4; i++)
-      for (let j = i + 1; j < 4; j++) {
-        const ip = ((semis(P[i], P[j]) % 12) + 12) % 12,
-          ic = ((semis(C[i], C[j]) % 12) + 12) % 12;
-        const moved = T.midi(P[i]) !== T.midi(C[i]) || T.midi(P[j]) !== T.midi(C[j]);
-        if (moved && ip === ic && (ic === 0 || ic === 7)) {
-          const dsp = ((steps(P[i], P[j]) % 7) + 7) % 7,
-            dsc = ((steps(C[i], C[j]) % 7) + 7) % 7;
-          if (dsp === dsc) return Infinity;
-        }
-      }
+      for (let j = i + 1; j < 4; j++) if (T.parallelPerfect(P[i], P[j], C[i], C[j])) return Infinity;
     // hidden 5ths/8ves in outer voices with soprano leap
     {
       const dB = semis(P[0], C[0]),
         dS = semis(P[3], C[3]);
-      const ic = ((semis(C[0], C[3]) % 12) + 12) % 12;
+      const ic = T.intervalClass(C[0], C[3]);
       if ((ic === 0 || ic === 7) && Math.sign(dB) === Math.sign(dS) && dB !== 0 && Math.abs(dS) > 2) return Infinity;
     }
     // tendency tones
@@ -564,13 +555,11 @@
       if (w === v) continue;
       const held = voicing[i][w],
         nxt = voicing[i + 1][w];
-      const lo = (x, y) => (T.midi(x) < T.midi(y) ? [x, y] : [y, x]);
-      const [p1, p2] = lo(pn, held),
-        [c1, c2] = lo(b, nxt);
-      const ip = (((T.midi(p2) - T.midi(p1)) % 12) + 12) % 12,
-        ic = (((T.midi(c2) - T.midi(c1)) % 12) + 12) % 12;
-      if ((ip === 7 || ip === 0) && ip === ic && (T.midi(held) !== T.midi(nxt) || T.midi(pn) !== T.midi(b)))
-        return false;
+      // the lower and higher of two notes, so intervals are measured upward
+      const lowHigh = (x, y) => (T.midi(x) < T.midi(y) ? [x, y] : [y, x]);
+      const [prevLow, prevHigh] = lowHigh(pn, held),
+        [nextLow, nextHigh] = lowHigh(b, nxt);
+      if (T.parallelPerfect(prevLow, prevHigh, nextLow, nextHigh)) return false;
       if (w < v && T.midi(pn) <= T.midi(held)) return false;
       if (w > v && T.midi(pn) >= T.midi(held)) return false;
     }

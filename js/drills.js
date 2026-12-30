@@ -875,7 +875,7 @@
     };
     const want = r.pick(SPECIES);
     const kindOf = (lo, hi) => {
-      const s = (((T.midi(hi) - T.midi(lo)) % 12) + 12) % 12;
+      const s = T.intervalClass(lo, hi);
       if (s === 0) return "P8";
       if (s === 7) return "P5";
       if ([3, 4, 8, 9].includes(s)) return "imp";
