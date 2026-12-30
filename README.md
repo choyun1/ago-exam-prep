@@ -42,7 +42,7 @@ The daily quiz only asks what each exam tests. The SPC is played entirely at the
 
 ## How the music is generated
 
-`js/harmony.js` builds functional progressions (including cadential 6/4, applied dominants, and pivot-chord modulations) in phrases of varying length, and voices them in four parts with dynamic programming over voice-leading costs. Parallel fifths and octaves, hidden outer-voice perfect intervals, augmented melodic intervals, unresolved leading tones and sevenths, doubled leading tones, voice overlap, and bad spacing are rejected outright. Upper voices are then decorated with passing tones, neighbor tones, and prepared 4–3, 7–6, and 9–8 suspensions. Figures are derived from the voiced chord against the key signature, with suspensions written as 4–3, 7–6, or 9–8.
+`js/harmony.js` builds functional progressions (including cadential 6/4, applied dominants, and pivot-chord modulations) in phrases of varying length, and voices them in four parts with dynamic programming over voice-leading costs. Parallel fifths and octaves, hidden outer-voice perfect intervals, augmented melodic intervals, leading tones that don't rise in the outer voices, unresolved sevenths, doubled leading tones, voice crossing and overlap, and upper voices more than an octave apart are rejected outright; `test/check_voicing.js` checks each of these independently on 200 passages. Upper voices are then decorated with passing tones, neighbor tones, and prepared 4–3, 7–6, and 9–8 suspensions. Figures are derived from the voiced chord against the key signature, with suspensions written as 4–3, 7–6, or 9–8.
 
 Fugue answers are computed from the subject: real answers move up a perfect 5th; tonal answers answer ^5 with ^1 (and ^1 with ^5) and change over to the dominant at the first leap after the head.
 
@@ -59,7 +59,7 @@ Fugue answers are computed from the subject: real answers move up a perfect 5th;
 
 - `test/smoke.js`: every generator and drill runs for 25 seeds; every question has a valid answer and a source.
 - `test/quiz.js`: simulates four months of daily quizzes per level and checks that nothing repeats the same day, look-alike questions never share a quiz, a right answer never returns the next day, and the first month reaches most of the bank.
-- `test/check_voicing.js`: 200 voiced passages have no parallel 5ths or octaves.
+- `test/check_voicing.js`: 200 voiced passages break none of the voice-leading rules listed under How the music is generated (checked with its own code, not the voicer's).
 - `test/golden.js`: fingerprints of what every generator, drill and the voicer produce for fixed seeds, so a change to the exercises can't pass unnoticed. After an intended change, run `node test/golden.js --update` and note it in `CHANGELOG.md`.
 - `test/music.js`: every generated score has whole bars and no wrong double sharps or flats; every fugue answer keeps its subject's shape; decorated passages have no parallels on any eighth note and every suspension resolves down by step.
 
