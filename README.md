@@ -10,13 +10,13 @@ Clone or download the repository and open `index.html` in a browser. Everything 
 
 To publish it with GitHub Pages, open the repository's **Settings → Pages**, set the source to _Deploy from a branch_, and choose branch `main` and folder `/ (root)`. GitHub then publishes the site at `https://<user>.github.io/ago-exam-prep/` a minute or two after each push to `main`. No workflow is needed, because the site is just the repository's files.
 
-The app keeps your progress (quiz history, streak, review schedule and chosen level) in the browser's `localStorage`, under keys that start with `agoprep:`. The progress stays on that device and browser, and clearing the site's data resets it.
+The app keeps your progress (quiz history, streak, review schedule, and chosen level) in the browser's `localStorage`, under keys that start with `agoprep:`. The progress stays on that device and browser, and clearing the site's data resets it.
 
 ## Daily quiz
 
 Each exam except the SPC has a daily quiz of 12 questions, built only from that exam's written and ear items. The SPC has none, because the whole exam is played at the console.
 
-Up to half of a quiz comes from a bank of 297 knowledge questions, for the exams whose requirements ask for that knowledge. The ChM draws on chant, hymnody, liturgy, choir training, choral repertoire, and music history. The AAGO uses registration and organ repertoire (item A11) as well as theory and fugue, the FAGO uses counterpoint and orchestration, and the CAGO uses theory and fugue. The rest of the quiz is generated drills, some with organ-tone playback. For the CAGO (items C9–C13), the drills cover missing-tone two-part dictation, cadences, chord qualities, non-chord tones, fugue answers and entry keys, figured bass, and binary and ternary form. The AAGO drills (A8–A12) add suspension types (4–3, 7–6, 9–8 and 2–3), musical forms, ear tests, and the pitches of mutation stops. The ChM quiz adds chant modes and ear tests to the knowledge questions. The FAGO drills (F7–F12) cover motion in first-species counterpoint (parallels, direct 5ths and octaves, dissonance), fugue answers, dictation, orchestral transpositions, and instrument ranges.
+Up to half of a quiz comes from a bank of 297 knowledge questions, for the exams whose requirements ask for that knowledge. The ChM draws on chant, hymnody, liturgy, choir training, choral repertoire, and music history. The AAGO uses registration and organ repertoire (item A11) as well as theory and fugue, the FAGO uses counterpoint and orchestration, and the CAGO uses theory and fugue. The rest of the quiz is generated drills, some with organ-tone playback. For the CAGO (items C9–C13), the drills cover missing-tone two-part dictation, cadences, chord qualities, non-chord tones, fugue answers and entry keys, figured bass, and binary and ternary form. The AAGO drills (A8–A12) add suspension types (4–3, 7–6, 9–8, and 2–3), musical forms, ear tests, and the pitches of mutation stops. The ChM quiz adds chant modes and ear tests to the knowledge questions. The FAGO drills (F7–F12) cover motion in first-species counterpoint (parallels, direct 5ths and octaves, dissonance), fugue answers, dictation, orchestral transpositions, and instrument ranges.
 
 A question you miss comes back the next day. After each right answer in a row, it waits longer before returning: 3, 7, 16, 35, and then 90 days. Reviews fill at most half of a quiz's knowledge questions, so new ones keep appearing. No question is asked twice on one day, even in extra rounds, and two questions that look alike (such as the reciting tones of two modes) are never in the same quiz. When no new or due question is left, drills fill the gap.
 
@@ -53,7 +53,7 @@ The questions are in `js/facts.js`, one per line. The `answer` field holds the e
 | `test/smoke.js`         | Every generator and drill runs for 25 seeds, and every question has a valid answer and a source.                                                                                                                              |
 | `test/quiz.js`          | Four months of simulated daily quizzes per level never repeat a question on one day, never put look-alike questions in one quiz, never bring a right answer back the next day, and reach most of the bank in the first month. |
 | `test/check_voicing.js` | 200 voiced passages break none of the voice-leading rules in the section above.                                                                                                                                               |
-| `test/golden.js`        | What every generator, drill and the voicer produce for fixed seeds still matches the fingerprints in `test/golden.json`.                                                                                                      |
+| `test/golden.js`        | What every generator, drill, and the voicer produce for fixed seeds still matches the fingerprints in `test/golden.json`.                                                                                                     |
 | `test/music.js`         | Every generated score has whole bars and no wrong double sharps or flats, every fugue answer keeps its subject's shape, decorated passages have no parallels on any eighth note, and every suspension resolves down by step.  |
 
 After a change that alters the exercises on purpose, run `node test/golden.js --update` and add a line to `CHANGELOG.md`. `npm run screenshots` opens the app in Chromium (it needs Playwright) and saves a screenshot of every view to `test/`.
@@ -77,13 +77,13 @@ After a change that alters the exercises on purpose, run `node test/golden.js --
 
 ## Past exams and copyright
 
-Past AGO exams and the AGO's PDFs are copyrighted by the American Guild of Organists. They are not included here and must never be committed to this repository, not even in a branch or pull request, because git history keeps a file after it is deleted. You can get them from agohq.org (Certification → Document Center) and keep them outside the repository or in a local `past-exams/` folder. `.gitignore` excludes `*.pdf`, `past-exams/` and `dist/`, so a local archive can't be added by accident; don't force-add around it. Every question and exercise here is newly written, and the generators follow the published requirements rather than copying exam papers.
+Past AGO exams and the AGO's PDFs are copyrighted by the American Guild of Organists. They are not included here and must never be committed to this repository, not even in a branch or pull request, because git history keeps a file after it is deleted. You can get them from agohq.org (Certification → Document Center) and keep them outside the repository or in a local `past-exams/` folder. `.gitignore` excludes `*.pdf`, `past-exams/`, and `dist/`, so a local archive can't be added by accident; don't force-add around it. Every question and exercise here is newly written, and the generators follow the published requirements rather than copying exam papers.
 
 This project is not affiliated with or endorsed by the AGO. Confirm requirements, dates, and fees at agohq.org.
 
 ## AI assistance
 
-Claude, Anthropic's AI assistant, wrote most of the code, questions and documentation, in pull requests that Adrian Cho reviewed and merged. Commits made this way carry a `Co-Authored-By: Claude` trailer.
+Claude, Anthropic's AI assistant, wrote most of the code, questions, and documentation, in pull requests that Adrian Cho reviewed and merged. Commits made this way carry a `Co-Authored-By: Claude` trailer.
 
 ## License
 

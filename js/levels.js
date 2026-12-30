@@ -101,7 +101,7 @@
       sections: [
         { name: "Section 1: Practical", items: [
           { id: "F1", name: "Repertoire (Lists A–D, one slow movement)", pts: 100, kind: "rep", guide: "You play four pieces in recital order, exactly one of them a slow movement." },
-          { id: "F2", name: "Sight-reading (three staves)", pts: 20, kind: "keyboard", gen: ["sightReadTrio", { phrases: 3, maxAcc: 4, prompt: "Play at sight with manual and registration changes, appropriate tempo and phrasing." }], guide: "The examiners expect manual and registration changes." },
+          { id: "F2", name: "Sight-reading (three staves)", pts: 20, kind: "keyboard", gen: ["sightReadTrio", { phrases: 3, maxAcc: 4, prompt: "Play at sight with manual and registration changes and with appropriate tempo and phrasing." }], guide: "The examiners expect manual and registration changes." },
           { id: "F3", name: "Clef reading (C and F clefs)", pts: 20, kind: "keyboard", gen: ["openScore", { cClefs: true }], guide: "The passage is 16th-century polyphony in C clefs, and the voices may cross. Practice reading Palestrina and Victoria in their original clefs." },
           { id: "F4", name: "Piano adaptation", pts: 20, kind: "keyboard", guide: "You adapt the piano accompaniment of a vocal score for organ at sight. Practice with oratorio vocal scores such as Messiah, Elijah, and the Brahms Requiem." },
           { id: "F5", name: "Transposition (≤ M3)", pts: 20, kind: "keyboard", gen: ["transposition", { intervals: iv.M3, count: 1, phrases: 2, pedal: true }], guide: "You transpose up or down by as much as a major third." },
@@ -128,7 +128,7 @@
     // CAGO's written section (C9–C13) is ear tests, fugue analysis, continuo, and form analysis: no general-knowledge questions.
     CAGO: { facts: [["theory", 2], ["fugue", 2]], drills: [["missingTone", 3], ["earInterval", 1], ["earCadence", 2], ["earChord", 1], ["nonChordTone", 2], ["tonalAnswer", 1], ["fugueEntry", 2], ["figuredToRoman", 3], ["formType", 2]],
       note: "The CAGO written section (2 hours) covers dictation, aural perception, fugue analysis, continuo, and form analysis only, so this quiz sticks to those skills." },
-    // AAGO's written and ear items are A8–A12; A11 asks about registration, composer and nationality, so those topics stay.
+    // AAGO's written and ear items are A8–A12; A11 asks about registration, composer, and nationality, so those topics stay.
     AAGO: { facts: [["registration", 3], ["organ-rep", 2], ["theory", 1], ["fugue", 1]], drills: [["formType", 1], ["nonChordTone", 2], ["suspensionType", 3], ["tonalAnswer", 1], ["fugueEntry", 2], ["missingTone", 2], ["earInterval", 1], ["earCadence", 1], ["earChord", 1], ["mutation", 1], ["figuredToRoman", 1]],
       note: "This quiz is built from the written and ear items (A8–A12), which cover analysis, fugue, dictation, and aural perception, including questions on registration and repertoire." },
     ChM: { facts: [["chant", 3], ["hymnody", 3], ["liturgy", 3], ["choir", 2], ["choral-rep", 3], ["history", 1]], drills: [["chantMode", 3], ["earCadence", 1], ["earChord", 1], ["figuredToRoman", 1], ["keyRelations", 1]] },
@@ -150,7 +150,7 @@
     title: "AGO Professional Certification Requirements for 2027",
     pub: "The American Organist, July 2026",
     url: "https://www.agohq.org/common/Uploaded%20files/Website%20Files/2026/2026-27%20AGO%20Professional%20Certification%20Requirements_.pdf",
-    // where each level's date, deadline, fee, pass and eligibility text comes from, and who last checked it there
+    // where each level's date, deadline, fee, pass, and eligibility text comes from, and who last checked it there
     logistics: "p. 1: Examination dates, Examination fees, Eligibility, Grading policy, Repeated attempts",
     logisticsChecked: "2026-12-30, Claude, against the PDF at the url above"
   };

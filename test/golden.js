@@ -1,5 +1,5 @@
 // Fingerprints of generated output, so no change to the exercises goes unnoticed.
-// For fixed seeds it hashes what every generator, every drill and the four-part voicer produce, and compares the
+// For fixed seeds it hashes what every generator, every drill, and the four-part voicer produce, and compares the
 // hashes with test/golden.json. A change that alters output on purpose is recorded by running
 // `node test/golden.js --update` and adding a CHANGELOG.md line that says how many fingerprints changed.
 // Run with `npm test` (or `node test/golden.js`). Exits with an error if any fingerprint differs.
