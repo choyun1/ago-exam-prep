@@ -28,8 +28,9 @@ These come from Cho's working rules, which apply to every project; this file add
 - **Branch and pull request.** Work on a branch and open a pull request. Cho reviews and merges every pull request.
 - **Commits are authored as Adrian Cho** (`Adrian Cho <1691636+choyun1@users.noreply.github.com>`), with a `Co-Authored-By` trailer for the AI assistant. Cloud containers default to a Claude identity, so set `git config user.name` and `user.email` before the first commit.
 - **Ask before large additions.** For anything bigger than a fix, write the options, a recommendation and the reasons, and get Cho's answer before building.
-- **Tickets.** Open a GitHub issue for a bug or idea that isn't being done right away, saying what is wrong or wanted, how it was found, and what would count as done. A pull request that finishes one says `Closes #N`. Close a declined idea as "not planned" with its reason.
+- **Tickets.** Open a GitHub issue for a bug or idea that isn't being done right away, saying what is wrong or wanted, how it was found, and what would count as done. Label it when you open it, using the repository's existing labels, and ask Cho before creating a new label. A pull request that finishes one says `Closes #N`. Close a declined idea as "not planned" with its reason.
 - **Say only what was checked.** README and app text claim no more than a test, a source or Cho's own check showed.
+- **Write public text plainly.** The README and every text the app shows readers (headings, notes, study advice) use complete sentences: no verbless fragments, taglines or "Label: ..." captions, and no headings written as catchy phrases. Say each thing once. Exercise and quiz controls (button labels, item names) and bibliographic references are exempt.
 
 ## Rules
 
