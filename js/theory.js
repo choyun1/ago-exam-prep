@@ -1,6 +1,6 @@
 /* Core pitch, key and chord spelling. No dependencies.
  *
- * Glossary of the short names used here and in harmony.js / generators.js:
+ * Glossary of the short names used here and in harmony.js, generators.js and drills.js:
  *   note      { L, a, o }: L = letter 0–6 (C D E F G A B), a = alteration in semitones (-1 flat, 1 sharp, 2 double sharp),
  *             o = octave (middle C = C4). A pitch class is the same without o.
  *   key       { t, mode }: t = tonic pitch class, mode = "major" | "minor".
@@ -9,7 +9,11 @@
  *   ds, ss    an interval as (diatonic steps, semitones): a major 3rd is (2, 4), a diminished 4th is (3, 4).
  *   deg       scale degree counted from 0 (0 = tonic, 4 = dominant); the UI shows it as ^1–^7.
  *   inv       inversion: 0 root position, 1 first, 2 second, 3 third.
- *   r         a seeded random-number generator from rng(); same seed, same exercise. */
+ *   r         a seeded random-number generator from rng(); same seed, same exercise.
+ *   n, k      a note and a key (the objects above).
+ *   T, H, Gen the Theory, Harmony and Gen (generators.js) modules; D and G are the tables of drills and generators.
+ *   i, j      loop counters and array indexes.
+ * The parameter of a one-line callback (x, c, e, s, ...) may stay short, since its meaning is on the same line. */
 (function (root) {
   "use strict";
 
