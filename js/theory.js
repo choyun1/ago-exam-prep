@@ -63,6 +63,17 @@
   const note = (L, a, o) => ({ L: ((L % 7) + 7) % 7, a, o });
   const dia = (n) => n.o * 7 + n.L; // diatonic step number
   const midi = (n) => 12 * (n.o + 1) + LETTER_PC[n.L] + n.a;
+  // semitones from a up to b reduced to one octave (0–11): a 12th counts as a 5th (7), a 15th as an octave (0)
+  const intervalClass = (a, b) => (((midi(b) - midi(a)) % 12) + 12) % 12;
+  // Do two voices move in parallel perfect 5ths or octaves (unisons included) from one chord to the next? Intervals
+  // are measured in sounding semitones, so an enharmonically spelled 5th counts too. If neither voice moves, the
+  // interval is held, not a parallel.
+  function parallelPerfect(prevLow, prevHigh, nextLow, nextHigh) {
+    const before = intervalClass(prevLow, prevHigh),
+      after = intervalClass(nextLow, nextHigh);
+    const moved = midi(prevLow) !== midi(nextLow) || midi(prevHigh) !== midi(nextHigh);
+    return moved && before === after && (after === 0 || after === 7);
+  }
   const pcOf = (n) => (((LETTER_PC[n.L] + n.a) % 12) + 12) % 12;
   const sameClass = (x, y) => x.L === y.L && x.a === y.a;
   function fromDia(d, a) {
@@ -353,6 +364,8 @@
     dia,
     midi,
     pcOf,
+    intervalClass,
+    parallelPerfect,
     sameClass,
     fromDia,
     name,

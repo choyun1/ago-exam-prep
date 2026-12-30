@@ -208,6 +208,10 @@
     return out.sort((x, y) => T.midi(x) - T.midi(y));
   }
 
+  // Voicing costs. Hard rules return Infinity (or skip the candidate); everything else adds a cost, and the voicer
+  // keeps the cheapest path through the passage. One unit is roughly "one small fault a teacher would mark". The
+  // sizes below were set by trial (generate passages, look at the scores, adjust), not derived from a source, so
+  // read them as the order of preference they produce rather than as measured values.
   function candidates(ch, ctx) {
     const tones = ch.tones;
     const bassNotes = notesInRange([ch.bassPC], RANGE.B[0], RANGE.B[1]);
@@ -237,6 +241,8 @@
             for (let i = 0; i < tones.length; i++) {
               const present = v.some((n) => T.sameClass(n, tones[i]));
               if (!present) {
+                // only the 5th may be left out, and only in root position: freely in a 7th chord (cheap), and in a
+                // final triad, where a tripled root is the usual reason (dearer, so a complete chord still wins)
                 if (i === 2 && (ch.seventh ? ch.inv === 0 : ch.final && ch.inv === 0)) cost += ch.seventh ? 0.5 : 1.5;
                 else {
                   ok = false;
@@ -248,7 +254,10 @@
             const count = (pc) => v.filter((n) => T.sameClass(n, pc)).length;
             if (lt && count(lt) > 1) continue;
             if (sev && count(sev) > 1) continue;
-            // doubling preferences
+            // doubling preferences: cadential 6/4 doubles the bass (strong, 4); a diminished triad doubles its 3rd;
+            // a root-position triad prefers the root, then the 5th (1), then the 3rd (3 in major, where a doubled
+            // major 3rd sounds heavy; 1.2 in minor); a deceptive vi doubles its 3rd; a major first-inversion triad
+            // avoids doubling its bass, the chord's 3rd (1)
             const doubled = tones.filter((p) => count(p) >= 2);
             if (ch.cad64) {
               if (!T.sameClass(doubled[0] || {}, ch.bassPC)) cost += 4;
@@ -269,8 +278,10 @@
             // cadence soprano constraints
             if (ch.sopTarget === "tonic" && !T.sameClass(s, ch.tonicPC)) continue;
             if (ch.sopTarget === "notTonic" && T.sameClass(s, ch.tonicPC)) continue;
+            // the first chord's soprano should be a chord tone a melody can start from (root, 3rd or 5th)
             if (ch.first && !(T.sameClass(s, tones[0]) || T.sameClass(s, tones[1]) || T.sameClass(s, fifth))) cost += 1;
-            // keep the soprano in a singable middle
+            // keep the soprano in a singable middle (MIDI 63–76, E♭4–E5) and the bass out of the tenor's range
+            // (above MIDI 56, A♭3); small costs, so they only break ties between otherwise good voicings
             if (ms > 76) cost += 0.8;
             if (ms < 63) cost += 0.6;
             if (mb > 56) cost += 0.4;
@@ -286,74 +297,77 @@
     return T.dia(b) - T.dia(a);
   }
 
-  function transitionCost(p, pc, c, cc) {
-    // p,c: voicings [B,T,A,S]; pc, cc: chord objects
+  // The cost of moving from voicing `prev` of chord `prevChord` to voicing `next` of chord `nextChord`.
+  // Voicings are [bass, tenor, alto, soprano].
+  function transitionCost(prev, prevChord, next, nextChord) {
     let cost = 0;
-    const P = p.v,
-      C = c.v;
+    const P = prev.v,
+      C = next.v;
     for (let i = 0; i < 4; i++) {
-      const d = semis(P[i], C[i]),
-        ds = Math.abs(steps(P[i], C[i]));
-      const ad = Math.abs(d);
-      // augmented melodic intervals
-      if ((ds === 1 && ad === 3) || (ds === 3 && ad === 6) || (ds === 4 && ad === 8) || (ds === 2 && ad === 5))
+      const ds = Math.abs(steps(P[i], C[i]));
+      const leap = Math.abs(semis(P[i], C[i])); // size of the move in semitones
+      // augmented melodic intervals: 2nd, 3rd, 4th, 5th (hard rule: awkward to sing)
+      if ((ds === 1 && leap === 3) || (ds === 3 && leap === 6) || (ds === 4 && leap === 8) || (ds === 2 && leap === 5))
         return Infinity;
-      if (ds === 4 && ad === 6 && i !== 0) return Infinity; // diminished 5th leap in upper voices
+      if (ds === 4 && leap === 6 && i !== 0) return Infinity; // diminished 5th leap in upper voices
       if (i === 3) {
-        if (ad > 9 && ad !== 12) return Infinity;
-        cost += ad === 0 ? 2.2 : ad <= 2 ? 0 : ad <= 4 ? 0.9 : 2.2;
+        // soprano: no leap over a major 6th except the octave; steps are free, a 3rd costs a little, a larger leap
+        // or a repeated note costs most (2.2), so the top line moves mostly by step and doesn't stall
+        if (leap > 9 && leap !== 12) return Infinity;
+        cost += leap === 0 ? 2.2 : leap <= 2 ? 0 : leap <= 4 ? 0.9 : 2.2;
       } else if (i > 0) {
-        if (ad > 9) return Infinity;
-        cost += ad * 0.32 + (ad > 7 ? 3 : ad > 4 ? 1 : 0);
+        // alto and tenor: stay close to the last note (0.32 per semitone), with extra cost for a 4th or wider (1)
+        // and for anything wider than a 5th (3), so inner voices move as little as the chord allows
+        if (leap > 9) return Infinity;
+        cost += leap * 0.32 + (leap > 7 ? 3 : leap > 4 ? 1 : 0);
       } else {
-        if (ad > 12) return Infinity;
-        cost += ad * 0.08 + (ad === 0 ? 1.0 : 0);
+        // bass: leaps are normal (only 0.08 per semitone, up to an octave), but repeating a note costs 1 so the bass
+        // line keeps moving
+        if (leap > 12) return Infinity;
+        cost += leap * 0.08 + (leap === 0 ? 1.0 : 0);
       }
-      // overlap
+      // overlap: a voice may not move past where the voice next to it just was
       if (i < 3 && T.midi(C[i]) >= T.midi(P[i + 1])) return Infinity;
       if (i > 0 && T.midi(C[i]) <= T.midi(P[i - 1])) return Infinity;
     }
     // parallel / consecutive perfect intervals
     for (let i = 0; i < 4; i++)
-      for (let j = i + 1; j < 4; j++) {
-        const ip = ((semis(P[i], P[j]) % 12) + 12) % 12,
-          ic = ((semis(C[i], C[j]) % 12) + 12) % 12;
-        const moved = T.midi(P[i]) !== T.midi(C[i]) || T.midi(P[j]) !== T.midi(C[j]);
-        if (moved && ip === ic && (ic === 0 || ic === 7)) {
-          const dsp = ((steps(P[i], P[j]) % 7) + 7) % 7,
-            dsc = ((steps(C[i], C[j]) % 7) + 7) % 7;
-          if (dsp === dsc) return Infinity;
-        }
-      }
-    // hidden 5ths/8ves in outer voices with soprano leap
+      for (let j = i + 1; j < 4; j++) if (T.parallelPerfect(P[i], P[j], C[i], C[j])) return Infinity;
+    // hidden (direct) 5ths and octaves: bass and soprano move the same way into a perfect interval with the
+    // soprano leaping (more than a whole step); allowed when the soprano moves by step
     {
-      const dB = semis(P[0], C[0]),
-        dS = semis(P[3], C[3]);
-      const ic = ((semis(C[0], C[3]) % 12) + 12) % 12;
-      if ((ic === 0 || ic === 7) && Math.sign(dB) === Math.sign(dS) && dB !== 0 && Math.abs(dS) > 2) return Infinity;
+      const bassMove = semis(P[0], C[0]),
+        sopranoMove = semis(P[3], C[3]);
+      const outer = T.intervalClass(C[0], C[3]);
+      const sameWay = Math.sign(bassMove) === Math.sign(sopranoMove) && bassMove !== 0;
+      if ((outer === 0 || outer === 7) && sameWay && Math.abs(sopranoMove) > 2) return Infinity;
     }
     // tendency tones
-    const resolvesToTonic = pc.ltPC && cc.rootPCInKey && cc.isTonicOf(pc);
+    const resolvesToTonic = prevChord.ltPC && nextChord.rootPCInKey && nextChord.isTonicOf(prevChord);
     for (let i = 0; i < 4; i++) {
-      if (pc.ltPC && T.sameClass(P[i], pc.ltPC) && resolvesToTonic) {
+      if (prevChord.ltPC && T.sameClass(P[i], prevChord.ltPC) && resolvesToTonic) {
         const up = semis(P[i], C[i]) === 1;
         if (!up) {
-          if (i === 3 || i === 0 || cc.dcVi) return Infinity;
+          // the leading tone must rise in the outer voices and before a deceptive vi; an inner voice may drop to
+          // the 5th to complete the tonic chord, at a cost (1.8) that makes rising the usual choice
+          if (i === 3 || i === 0 || nextChord.dcVi) return Infinity;
           cost += 1.8;
         }
       }
-      if (pc.seventh && T.sameClass(P[i], pc.tones[3])) {
+      if (prevChord.seventh && T.sameClass(P[i], prevChord.tones[3])) {
         const sameRoot =
-          T.sameClass(pc.tones[0], cc.tones[0]) && pc.sym.replace(/\d/g, "") === cc.sym.replace(/\d/g, "");
-        const d = semis(P[i], C[i]);
-        if (!sameRoot && !(d === -1 || d === -2)) return Infinity;
+          T.sameClass(prevChord.tones[0], nextChord.tones[0]) &&
+          prevChord.sym.replace(/\d/g, "") === nextChord.sym.replace(/\d/g, "");
+        // a chord 7th resolves down by step unless the next chord is the same harmony
+        const move = semis(P[i], C[i]);
+        if (!sameRoot && !(move === -1 || move === -2)) return Infinity;
       }
-      if (pc.cad64 && i > 0) {
+      if (prevChord.cad64 && i > 0) {
         // 6th and 4th above bass resolve down by step
         const iv = ((steps(P[0], P[i]) % 7) + 7) % 7;
         if (iv === 5 || iv === 3) {
-          const d = semis(P[i], C[i]);
-          if (!(d === -1 || d === -2)) return Infinity;
+          const move = semis(P[i], C[i]);
+          if (!(move === -1 || move === -2)) return Infinity;
         }
       }
     }
@@ -379,40 +393,44 @@
     return spec;
   }
 
+  // Choose one voicing per chord with the lowest total cost (dynamic programming over the candidates). Each candidate
+  // gets a random 0–0.9 added, under one small fault, so the same progression is voiced differently from seed to
+  // seed without the noise overriding a real preference.
   function voice(chords, r) {
-    const cands = chords.map((ch) => candidates(ch).map((c) => ({ v: c.v, cost: c.cost + r() * 0.9 })));
-    for (let i = 0; i < cands.length; i++) if (!cands[i].length) return null;
-    const best = [cands[0].map((c) => c.cost)],
-      back = [cands[0].map(() => -1)];
+    const options = chords.map((ch) => candidates(ch).map((c) => ({ v: c.v, cost: c.cost + r() * 0.9 })));
+    for (let i = 0; i < options.length; i++) if (!options[i].length) return null;
+    // bestCost[i][j]: cheapest total cost of chords 0..i ending with option j; from[i][j]: the option of chord i-1 on
+    // that path
+    const bestCost = [options[0].map((c) => c.cost)],
+      from = [options[0].map(() => -1)];
     for (let i = 1; i < chords.length; i++) {
-      const bi = [],
-        bk = [];
-      for (let j = 0; j < cands[i].length; j++) {
-        let bv = Infinity,
-          bj = -1;
-        for (let q = 0; q < cands[i - 1].length; q++) {
-          if (best[i - 1][q] === Infinity) continue;
-          const tc = transitionCost(cands[i - 1][q], chords[i - 1], cands[i][j], chords[i]);
-          const v = best[i - 1][q] + tc;
-          if (v < bv) {
-            bv = v;
-            bj = q;
+      const rowCost = [],
+        rowFrom = [];
+      for (let j = 0; j < options[i].length; j++) {
+        let cheapest = Infinity,
+          cheapestPrev = -1;
+        for (let q = 0; q < options[i - 1].length; q++) {
+          if (bestCost[i - 1][q] === Infinity) continue;
+          const total = bestCost[i - 1][q] + transitionCost(options[i - 1][q], chords[i - 1], options[i][j], chords[i]);
+          if (total < cheapest) {
+            cheapest = total;
+            cheapestPrev = q;
           }
         }
-        bi.push(bv + cands[i][j].cost);
-        bk.push(bj);
+        rowCost.push(cheapest + options[i][j].cost);
+        rowFrom.push(cheapestPrev);
       }
-      best.push(bi);
-      back.push(bk);
+      bestCost.push(rowCost);
+      from.push(rowFrom);
     }
-    const lastRow = best[best.length - 1];
-    let bj = 0;
-    for (let j = 1; j < lastRow.length; j++) if (lastRow[j] < lastRow[bj]) bj = j;
-    if (lastRow[bj] === Infinity) return null;
+    const lastRow = bestCost[bestCost.length - 1];
+    let pick = 0;
+    for (let j = 1; j < lastRow.length; j++) if (lastRow[j] < lastRow[pick]) pick = j;
+    if (lastRow[pick] === Infinity) return null;
     const out = [];
     for (let i = chords.length - 1; i >= 0; i--) {
-      out.unshift(cands[i][bj].v);
-      bj = back[i][bj];
+      out.unshift(options[i][pick].v);
+      pick = from[i][pick];
     }
     return out;
   }
@@ -564,13 +582,11 @@
       if (w === v) continue;
       const held = voicing[i][w],
         nxt = voicing[i + 1][w];
-      const lo = (x, y) => (T.midi(x) < T.midi(y) ? [x, y] : [y, x]);
-      const [p1, p2] = lo(pn, held),
-        [c1, c2] = lo(b, nxt);
-      const ip = (((T.midi(p2) - T.midi(p1)) % 12) + 12) % 12,
-        ic = (((T.midi(c2) - T.midi(c1)) % 12) + 12) % 12;
-      if ((ip === 7 || ip === 0) && ip === ic && (T.midi(held) !== T.midi(nxt) || T.midi(pn) !== T.midi(b)))
-        return false;
+      // the lower and higher of two notes, so intervals are measured upward
+      const lowHigh = (x, y) => (T.midi(x) < T.midi(y) ? [x, y] : [y, x]);
+      const [prevLow, prevHigh] = lowHigh(pn, held),
+        [nextLow, nextHigh] = lowHigh(b, nxt);
+      if (T.parallelPerfect(prevLow, prevHigh, nextLow, nextHigh)) return false;
       if (w < v && T.midi(pn) <= T.midi(held)) return false;
       if (w > v && T.midi(pn) >= T.midi(held)) return false;
     }

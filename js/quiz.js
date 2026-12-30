@@ -15,6 +15,8 @@
   // a question that isn't due is used as filler only if it hasn't been asked for this many days
   const FILLER_GAP = 7;
 
+  // Date arithmetic on YYYY-MM-DD strings, done in UTC at noon so the result is the same in every time zone.
+  // js/app.js uses these too.
   const addDays = (s, n) => {
     const d = new Date(s + "T12:00:00Z");
     d.setUTCDate(d.getUTCDate() + n);
@@ -102,6 +104,6 @@
     return { box, due: addDays(today, INTERVALS[box]), seen: today };
   }
 
-  root.Quiz = { INTERVALS, REVIEW_SHARE, FILLER_GAP, pickFacts, grade, lastSeen, family, addDays };
+  root.Quiz = { INTERVALS, REVIEW_SHARE, FILLER_GAP, pickFacts, grade, lastSeen, family, addDays, daysBetween };
   if (typeof module !== "undefined") module.exports = root.Quiz;
 })(typeof window !== "undefined" ? window : globalThis);

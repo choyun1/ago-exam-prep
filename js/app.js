@@ -31,6 +31,8 @@
 
   // ---------- helpers ----------
   const $ = (sel, el) => (el || document).querySelector(sel);
+  // h(tag, attrs, ...children) makes a DOM element: attrs sets attributes, "class", "text" (textContent) and on<event>
+  // handlers; children are elements or strings. It is used on nearly every line of the UI, so it keeps a short name.
   const h = (tag, attrs, ...kids) => {
     const el = document.createElement(tag);
     for (const k in attrs || {}) {
@@ -45,27 +47,24 @@
   const ymd = (d) =>
     d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const todayStr = () => ymd(new Date());
-  const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 86400000);
-  // local date in, local date out (toISOString would give the UTC date, a day off east of UTC+12, e.g. NZ summer)
-  const addDays = (s, n) => {
-    const d = new Date(s + "T12:00:00");
-    d.setDate(d.getDate() + n);
-    return ymd(d);
-  };
+  // today is the local date; arithmetic on date strings is Quiz's, which gives the same answer in every time zone
+  const { addDays, daysBetween } = Quiz;
   // citation line shown under every answer and exercise
   const cite = (label, text, extra) =>
     h("p", { class: "cite" }, h("span", { class: "cite-l" }, label + ": "), text, extra || null);
   const extLink = (url, label) => h("a", { href: url, target: "_blank", rel: "noopener" }, label);
   // the AGO's pages for a level: its resources page (archived site), any current exam page, and the shared links
-  function agoLinks(L) {
+  function agoLinks(level) {
     return [
-      { label: L.name + " resources page (archived AGO site; may not list the latest exams)", url: L.agoPage },
-    ].concat(LINKS[L.id] || [], LINKS.common);
+      { label: level.name + " resources page (archived AGO site; may not list the latest exams)", url: level.agoPage },
+    ].concat(LINKS[level.id] || [], LINKS.common);
   }
   const reqLink = () => h("a", { href: REQUIREMENTS.url, target: "_blank", rel: "noopener" }, REQUIREMENTS.title);
   function citeQ(q) {
     const out = [];
     if (q.src) out.push(cite("Source", q.src));
+    // a question's answer counts as verified only once someone has checked it against the source
+    if (q.factId) out.push(cite("Checked", q.checked || "not yet checked against the source"));
     if (q.trains) out.push(cite("Exam items", q.trains + ", per ", reqLink()));
     return out;
   }
@@ -77,11 +76,11 @@
       el.append(h("pre", { class: "abc-src" }, abc));
       return;
     }
-    const cw = el.clientWidth || 600;
-    const w = Math.max(260, Math.min(760, cw - 10));
+    const containerWidth = el.clientWidth || 600;
+    const staffWidth = Math.max(260, Math.min(760, containerWidth - 10));
     const opts = {
       responsive: "resize",
-      staffwidth: w,
+      staffwidth: staffWidth,
       paddingtop: 4,
       paddingbottom: 4,
       paddingleft: 4,
@@ -90,7 +89,7 @@
       add_classes: true,
     };
     if (/\|/.test(abc) && /M:(?!none)/.test(abc))
-      opts.wrap = { minSpacing: 1.6, maxSpacing: 2.6, preferredMeasuresPerLine: cw < 520 ? 2 : 4 };
+      opts.wrap = { minSpacing: 1.6, maxSpacing: 2.6, preferredMeasuresPerLine: containerWidth < 520 ? 2 : 4 };
     window.ABCJS.renderAbc(el, abc, opts);
   }
 
@@ -104,12 +103,12 @@
     const jamb = $("#jamb");
     jamb.innerHTML = "";
     LEVELS.forEach((l) => {
-      const on = l.id === level;
-      const b = h(
+      const isCurrent = l.id === level;
+      const knob = h(
         "button",
         {
-          class: "knob" + (on ? " drawn" : ""),
-          "aria-pressed": on ? "true" : "false",
+          class: "knob" + (isCurrent ? " drawn" : ""),
+          "aria-pressed": isCurrent ? "true" : "false",
           id: "knob-" + l.id,
           onclick: () => {
             level = l.id;
@@ -121,7 +120,7 @@
         h("span", { class: "knob-face" }, h("span", { class: "knob-abbr" }, l.short)),
         h("span", { class: "knob-name" }, l.name),
       );
-      jamb.append(b);
+      jamb.append(knob);
     });
     const days = daysBetween(todayStr(), levelObj().examDate);
     $("#countdown").textContent =
@@ -137,9 +136,9 @@
     return store.get("srs", {});
   }
   function gradeFact(id, correct) {
-    const s = srs();
-    s[id] = Quiz.grade(s[id], correct, todayStr());
-    store.set("srs", s);
+    const records = srs();
+    records[id] = Quiz.grade(records[id], correct, todayStr());
+    store.set("srs", records);
   }
   function factToQ(f, r) {
     const order = r.shuffle(f.choices.map((c, i) => i));
@@ -151,6 +150,7 @@
       answer: order.indexOf(f.choices.indexOf(f.answer)),
       explain: f.explain,
       src: f.src,
+      checked: f.checked,
       factId: f.id,
     };
   }
@@ -187,11 +187,11 @@
     while (qs.length < QUIZ_LEN && tries++ < QUIZ_LEN * 20) {
       const kind = r.weighted(mix.drills);
       try {
-        const d = Drills.D[kind](r);
-        const key = JSON.stringify([d.q, d.abc, d.audio, d.choices[d.answer]]);
+        const drill = Drills.D[kind](r);
+        const key = JSON.stringify([drill.q, drill.abc, drill.audio, drill.choices[drill.answer]]);
         if (seen.has(key) && tries < QUIZ_LEN * 10) continue;
         seen.add(key);
-        qs.push(d);
+        qs.push(drill);
       } catch (e) {
         console.warn(kind, e);
       }
@@ -205,14 +205,14 @@
   }
   function streak() {
     const days = new Set(history().map((x) => x.date));
-    let n = 0;
-    let d = todayStr();
-    if (!days.has(d)) d = addDays(d, -1);
-    while (days.has(d)) {
-      n++;
-      d = addDays(d, -1);
+    let count = 0;
+    let day = todayStr();
+    if (!days.has(day)) day = addDays(day, -1);
+    while (days.has(day)) {
+      count++;
+      day = addDays(day, -1);
     }
-    return n;
+    return count;
   }
   function statsByKind() {
     const agg = {};
@@ -287,9 +287,9 @@
     if (DAILY[level].note) main.append(h("p", { class: "note" }, DAILY[level].note));
     main.append(progress, stage, weakPanel());
     const refreshStats = () => {
-      const n = head.querySelectorAll(".stat-n");
-      n[0].textContent = String(streak());
-      n[1].textContent = String(history().length);
+      const statNumbers = head.querySelectorAll(".stat-n");
+      statNumbers[0].textContent = String(streak());
+      statNumbers[1].textContent = String(history().length);
     };
 
     function showQ() {
@@ -303,13 +303,13 @@
         h("p", { class: "qtext" }, q.q),
       );
       if (q.abc) {
-        const sc = h("div", { class: "abc small" });
-        card.append(sc);
-        requestAnimationFrame(() => renderScore(sc, q.abc));
+        const scoreBox = h("div", { class: "abc small" });
+        card.append(scoreBox);
+        requestAnimationFrame(() => renderScore(scoreBox, q.abc));
       }
       if (q.audio) card.append(audioControls(q.audio));
       const opts = h("div", { class: "choices" });
-      const fb = h("div", { class: "feedback", hidden: true });
+      const feedback = h("div", { class: "feedback", hidden: true });
       q.choices.forEach((c, ci) => {
         opts.append(
           h(
@@ -320,21 +320,21 @@
               onclick: (ev) => {
                 if (opts.dataset.done) return;
                 opts.dataset.done = "1";
-                const ok = ci === q.answer;
-                if (ok) right++;
-                const k = q.kind || topicLabel(q.topic);
-                byKind[k] = byKind[k] || [0, 0];
-                byKind[k][1]++;
-                if (ok) byKind[k][0]++;
-                if (q.factId) gradeFact(q.factId, ok);
-                ev.currentTarget.classList.add(ok ? "right" : "wrong");
+                const correct = ci === q.answer;
+                if (correct) right++;
+                const kindLabel = q.kind || topicLabel(q.topic);
+                byKind[kindLabel] = byKind[kindLabel] || [0, 0];
+                byKind[kindLabel][1]++;
+                if (correct) byKind[kindLabel][0]++;
+                if (q.factId) gradeFact(q.factId, correct);
+                ev.currentTarget.classList.add(correct ? "right" : "wrong");
                 opts.children[q.answer].classList.add("right");
-                progress.children[i].classList.add(ok ? "ok" : "miss");
-                fb.hidden = false;
-                fb.className = "feedback " + (ok ? "ok" : "miss");
-                fb.append(h("strong", {}, ok ? "Correct. " : "Not quite. "), q.explain || "");
-                fb.append(...citeQ(q));
-                fb.append(
+                progress.children[i].classList.add(correct ? "ok" : "miss");
+                feedback.hidden = false;
+                feedback.className = "feedback " + (correct ? "ok" : "miss");
+                feedback.append(h("strong", {}, correct ? "Correct. " : "Not quite. "), q.explain || "");
+                feedback.append(...citeQ(q));
+                feedback.append(
                   h(
                     "div",
                     { class: "fb-actions" },
@@ -352,7 +352,7 @@
           ),
         );
       });
-      card.append(opts, fb);
+      card.append(opts, feedback);
       stage.append(card);
     }
     function next() {
@@ -403,21 +403,21 @@
           ),
         ),
       );
-      const wp = $(".weak");
-      if (wp) wp.replaceWith(weakPanel());
+      const oldPanel = $(".weak");
+      if (oldPanel) oldPanel.replaceWith(weakPanel());
       refreshStats();
     }
     showQ();
   }
   function weakPanel() {
-    const s = statsByKind();
+    const stats = statsByKind();
     const box = h("section", { class: "weak" }, h("h3", {}, "Accuracy by topic (last 60 quizzes)"));
-    if (!s.length) {
+    if (!stats.length) {
       box.append(h("p", { class: "muted" }, "Topics appear here after a few quizzes, weakest first."));
       return box;
     }
     const list = h("div", { class: "bars" });
-    s.slice(0, 10).forEach((x) =>
+    stats.slice(0, 10).forEach((x) =>
       list.append(
         h(
           "div",
@@ -568,12 +568,12 @@
             if (!sol.hidden && !sol.dataset.r) {
               sol.dataset.r = 1;
               (ex.solution.scores || []).forEach((s) => {
-                const f = h("figure", { class: "score" });
-                const d = h("div", { class: "abc" });
-                f.append(d);
-                if (s.caption) f.append(h("figcaption", {}, s.caption));
-                sol.append(f);
-                renderScore(d, s.abc);
+                const figure = h("figure", { class: "score" });
+                const scoreBox = h("div", { class: "abc" });
+                figure.append(scoreBox);
+                if (s.caption) figure.append(h("figcaption", {}, s.caption));
+                sol.append(figure);
+                renderScore(scoreBox, s.abc);
               });
             }
           },
@@ -596,7 +596,7 @@
     pool.forEach((f, qi) => {
       const q = factToQ(f, r);
       const opts = h("div", { class: "choices compact" });
-      const fb = h("div", { class: "muted", hidden: true }, h("p", {}, q.explain || ""), ...citeQ(q));
+      const feedback = h("div", { class: "muted", hidden: true }, h("p", {}, q.explain || ""), ...citeQ(q));
       q.choices.forEach((c, ci) =>
         opts.append(
           h(
@@ -608,7 +608,7 @@
                 opts.dataset.done = 1;
                 e.currentTarget.classList.add(ci === q.answer ? "right" : "wrong");
                 opts.children[q.answer].classList.add("right");
-                fb.hidden = false;
+                feedback.hidden = false;
                 gradeFact(f.id, ci === q.answer);
               },
             },
@@ -616,28 +616,38 @@
           ),
         ),
       );
-      wrap.append(h("div", { class: "mini-q" }, h("p", {}, qi + 1 + ". " + q.q), opts, fb));
+      wrap.append(h("div", { class: "mini-q" }, h("p", {}, qi + 1 + ". " + q.q), opts, feedback));
     });
     return wrap;
   }
 
   // ---------- exam view ----------
   function viewExam(main) {
-    const L = levelObj();
-    const total = L.sections.reduce((s, sec) => s + sec.items.reduce((a, it) => a + it.pts, 0), 0);
+    const levelInfo = levelObj();
+    const total = levelInfo.sections.reduce((s, sec) => s + sec.items.reduce((a, it) => a + it.pts, 0), 0);
     main.append(
       h(
         "div",
         { class: "view-head" },
-        h("div", {}, h("p", { class: "eyebrow" }, "2027 requirements"), h("h2", {}, L.name + " (" + L.short + ")")),
+        h(
+          "div",
+          {},
+          h("p", { class: "eyebrow" }, "2027 requirements"),
+          h("h2", {}, levelInfo.name + " (" + levelInfo.short + ")"),
+        ),
         h(
           "dl",
           { class: "facts" },
-          h("div", {}, h("dt", {}, "Exam"), h("dd", {}, L.date)),
-          h("div", {}, h("dt", {}, "Apply"), h("dd", {}, L.deadline)),
-          h("div", {}, h("dt", {}, "Fee"), h("dd", {}, L.fee)),
-          h("div", {}, h("dt", {}, "Pass"), h("dd", {}, L.pass)),
-          h("div", {}, h("dt", {}, "Eligibility"), h("dd", {}, L.eligibility)),
+          h("div", {}, h("dt", {}, "Exam"), h("dd", {}, levelInfo.date)),
+          h("div", {}, h("dt", {}, "Apply"), h("dd", {}, levelInfo.deadline)),
+          h("div", {}, h("dt", {}, "Fee"), h("dd", {}, levelInfo.fee)),
+          h("div", {}, h("dt", {}, "Pass"), h("dd", {}, levelInfo.pass)),
+          h("div", {}, h("dt", {}, "Eligibility"), h("dd", {}, levelInfo.eligibility)),
+        ),
+        cite(
+          "Source",
+          REQUIREMENTS.title + ", " + REQUIREMENTS.logistics,
+          " (checked " + REQUIREMENTS.logisticsChecked.split(",")[0] + ")",
         ),
       ),
     );
@@ -646,8 +656,8 @@
         "p",
         { class: "ago-links" },
         h("span", { class: "cite-l" }, "AGO pages: "),
-        agoLinks(L)
-          .slice(0, 3 + (LINKS[L.id] || []).length)
+        agoLinks(levelInfo)
+          .slice(0, 3 + (LINKS[levelInfo.id] || []).length)
           .flatMap((x, i) => [i ? " · " : "", extLink(x.url, x.label)]),
       ),
     );
@@ -659,8 +669,8 @@
         onclick: () => {
           const base = Math.floor(Math.random() * 9000) + 1000;
           main.querySelectorAll(".item").forEach((el, i) => {
-            const b = el.querySelector(".gen-btn");
-            if (b) b.dispatchEvent(new CustomEvent("gen", { detail: base * 31 + i }));
+            const button = el.querySelector(".gen-btn");
+            if (button) button.dispatchEvent(new CustomEvent("gen", { detail: base * 31 + i }));
           });
           mockLabel.textContent = "Mock exam #" + base + " generated below.";
         },
@@ -669,11 +679,11 @@
     );
     const mockLabel = h("span", { class: "muted" }, "Or generate items one at a time.");
     main.append(h("div", { class: "toolbar" }, mockBtn, mockLabel));
-    main.append(h("p", { class: "muted" }, L.where + " Total " + total + " points."));
-    L.sections.forEach((sec) => {
-      const s = h("section", { class: "exam-section" }, h("h3", {}, sec.name));
-      sec.items.forEach((it) => s.append(itemRow(it)));
-      main.append(s);
+    main.append(h("p", { class: "muted" }, levelInfo.where + " Total " + total + " points."));
+    levelInfo.sections.forEach((sec) => {
+      const section = h("section", { class: "exam-section" }, h("h3", {}, sec.name));
+      sec.items.forEach((it) => section.append(itemRow(it)));
+      main.append(section);
     });
   }
   function itemRow(it) {
@@ -691,23 +701,23 @@
     row.append(h("p", { class: "item-guide" }, it.guide));
     const specs = it.gen ? [it.gen].concat(it.alt || []) : null;
     if (specs || it.topics) {
-      let k = 0;
+      let rotation = 0;
       const gen = (seed) => {
         out.innerHTML = "";
         if (it.topics) out.append(factBlock(it.topics, 6, seed));
         else {
-          const spec = specs[k % specs.length];
-          k++;
+          const spec = specs[rotation % specs.length];
+          rotation++;
           out.append(exerciseCard(it, spec, seed));
         }
       };
-      const b = h(
+      const button = h(
         "button",
         { class: "btn gen-btn", onclick: () => gen(Math.floor(Math.random() * 1e9)) },
         it.topics ? "Practice questions" : specs.length > 1 ? "New exercise (rotates options)" : "New exercise",
       );
-      b.addEventListener("gen", (e) => gen(e.detail));
-      row.append(h("div", { class: "item-actions" }, b), out);
+      button.addEventListener("gen", (e) => gen(e.detail));
+      row.append(h("div", { class: "item-actions" }, button), out);
     } else {
       row.append(
         h(
@@ -724,16 +734,21 @@
 
   // ---------- plan view ----------
   function viewPlan(main) {
-    const L = levelObj();
+    const levelInfo = levelObj();
     const today = todayStr();
-    const examDate = L.examDate;
+    const examDate = levelInfo.examDate;
     const days = daysBetween(today, examDate);
     const weeks = Math.max(1, Math.floor(days / 7));
     main.append(
       h(
         "div",
         { class: "view-head" },
-        h("div", {}, h("p", { class: "eyebrow" }, "Study plan"), h("h2", {}, L.name + ": " + weeks + " weeks to go")),
+        h(
+          "div",
+          {},
+          h("p", { class: "eyebrow" }, "Study plan"),
+          h("h2", {}, levelInfo.name + ": " + weeks + " weeks to go"),
+        ),
         h("p", { class: "muted" }, "Based on " + fmtDate(today) + " → " + fmtDate(examDate) + "."),
       ),
     );
@@ -760,11 +775,11 @@
       ],
     ];
     let cursor = today;
-    const tl = h("ol", { class: "timeline" });
+    const timeline = h("ol", { class: "timeline" });
     phases.forEach(([nm, frac, txt], i) => {
       const len = i === phases.length - 1 ? Math.max(0, daysBetween(cursor, examDate)) : Math.round(days * frac);
       const end = addDays(cursor, len);
-      tl.append(
+      timeline.append(
         h(
           "li",
           {},
@@ -774,25 +789,33 @@
       );
       cursor = end;
     });
-    main.append(h("section", { class: "plan-sec" }, h("h3", {}, "Phases"), tl));
-    if (level !== "SPC" && level !== "FAGO")
+    main.append(h("section", { class: "plan-sec" }, h("h3", {}, "Phases"), timeline));
+    // SPC is one sitting with no sections; the other exams give credit for sections passed in the last five years
+    // (Requirements for 2027, Repeated attempts)
+    if (level !== "SPC")
       main.append(
         h(
           "p",
           { class: "note" },
-          "Applications for the June 2027 exams open Jan. 1 and close Apr. 1, 2027. You can sit one section in 2027 and the other later; passed sections count for five years.",
+          levelInfo.deadline +
+            ". You can sit one section now and the other later; passed sections count for five years.",
         ),
       );
 
     // weekly rotation of keyboard + ear items
-    const kb = L.sections.flatMap((s) => s.items).filter((it) => it.kind === "keyboard" || it.kind === "ear");
-    const wr = L.sections.flatMap((s) => s.items).filter((it) => it.kind === "written" || it.kind === "knowledge");
+    const keyboardItems = levelInfo.sections
+      .flatMap((s) => s.items)
+      .filter((it) => it.kind === "keyboard" || it.kind === "ear");
+    const writtenItems = levelInfo.sections
+      .flatMap((s) => s.items)
+      .filter((it) => it.kind === "written" || it.kind === "knowledge");
     const daysOfWeek = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const grid = h("div", { class: "week" });
     daysOfWeek.forEach((d, i) => {
-      const a = kb[i % Math.max(1, kb.length)],
-        b = kb[(i + 3) % Math.max(1, kb.length)];
-      const items = [a, b].filter((x, j, arr) => x && arr.indexOf(x) === j);
+      // two keyboard items a day, three days apart in the rotation, so each comes back twice a week
+      const first = keyboardItems[i % Math.max(1, keyboardItems.length)],
+        second = keyboardItems[(i + 3) % Math.max(1, keyboardItems.length)];
+      const items = [first, second].filter((x, j, arr) => x && arr.indexOf(x) === j);
       grid.append(
         h(
           "div",
@@ -800,7 +823,9 @@
           h("span", { class: "day-n" }, d),
           items.map((x) => h("span", { class: "chip" }, x.id + " " + x.name)),
           h("span", { class: "chip quiz" }, "Daily quiz"),
-          i === 5 && wr.length ? h("span", { class: "chip written" }, "Timed: " + wr[0].id + "…") : null,
+          i === 5 && writtenItems.length
+            ? h("span", { class: "chip written" }, "Timed: " + writtenItems[0].id + "…")
+            : null,
         ),
       );
     });
@@ -819,7 +844,7 @@
     );
 
     const links = h("ul", { class: "res" });
-    agoLinks(L).forEach((x) => links.append(h("li", {}, extLink(x.url, x.label))));
+    agoLinks(levelInfo).forEach((x) => links.append(h("li", {}, extLink(x.url, x.label))));
     main.append(h("section", { class: "plan-sec" }, h("h3", {}, "AGO pages"), links));
 
     const res = h("ul", { class: "res" });

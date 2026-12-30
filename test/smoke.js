@@ -50,6 +50,9 @@ for (const f of AGO_FACTS) {
   if (!f.choices.includes(f.answer)) problems.push(f.id + ": answer is not one of the choices");
   if (new Set(f.choices).size !== f.choices.length) problems.push(f.id + ": repeated choice");
   if (!f.src) problems.push(f.id + ": no src");
+  // checked, when present, records who checked the answer against the source and when: "YYYY-MM-DD, <who>"
+  if (f.checked !== undefined && !/^\d{4}-\d{2}-\d{2}, \S/.test(f.checked))
+    problems.push(f.id + ': checked should read "YYYY-MM-DD, <who>", not ' + JSON.stringify(f.checked));
 }
 const topics = new Set(AGO_FACTS.map((f) => f.topic));
 for (const [L, mix] of Object.entries(AGO_LEVELS.DAILY)) {
@@ -63,6 +66,11 @@ for (const [L, mix] of Object.entries(AGO_LEVELS.DAILY)) {
 for (const L of AGO_LEVELS.LEVELS) if (!L.eligibility) problems.push(L.id + " has no eligibility");
 for (const L of AGO_LEVELS.LEVELS)
   if (!/^https:\/\//.test(L.agoPage || "")) problems.push(L.id + " has no agoPage link");
+
+// the exam dates, fees and pass marks name where they come from and when they were last checked there
+if (!AGO_LEVELS.REQUIREMENTS.logistics) problems.push("REQUIREMENTS.logistics names no source for dates and fees");
+if (!/^\d{4}-\d{2}-\d{2}, \S/.test(AGO_LEVELS.REQUIREMENTS.logisticsChecked || ""))
+  problems.push('REQUIREMENTS.logisticsChecked should read "YYYY-MM-DD, <who>, ..."');
 
 // every generator cites the rules it applies
 for (const k of Object.keys(G)) if (!Gen.SRC[k]) problems.push("generator " + k + " has no entry in Gen.SRC");
