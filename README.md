@@ -1,14 +1,14 @@
 # AGO Exam Prep
 
-This is a study app for the certification exams of the American Guild of Organists (AGO), following the published requirements for **2027**. It covers the five exams: Service Playing (SPC), Colleague (CAGO), Associateship (AAGO), Choir Master (ChM), and Fellowship (FAGO). They are separate exams rather than a ladder. SPC, CAGO, AAGO, and ChM can be taken in any order, and the AAGO must be held at least a year before the FAGO.
+This is a study app for the certification exams of the American Guild of Organists (AGO), following the published requirements for **2027**. It covers the five exams: Service Playing (SPC), Colleague (CAGO), Associateship (AAGO), Choir Master (ChM), and Fellowship (FAGO). They are separate exams, not steps that must be passed in order. SPC, CAGO, AAGO, and ChM can be taken in any order, and the AAGO must be held at least a year before the FAGO.
 
-You can use the app at https://choyun1.github.io/ago-exam-prep/ or open `index.html` in a browser. It has no build step and no server.
+You can use the app online at https://choyun1.github.io/ago-exam-prep/ or run it from a copy of the repository, as the next section explains.
 
 ## Running the app
 
-Clone or download the repository and open `index.html` in a browser. Everything it needs, including the abcjs score renderer in `vendor/`, is in the repository, so it works offline. Only the web fonts come from Google Fonts, and without a connection the browser uses its own fonts instead. To carry the app to a tablet or phone, run `npm run build`, which writes it into one file, `dist/ago-exam-prep.html`, with abcjs included, so its scores also render offline.
+Clone or download the repository and open `index.html` in a browser. The app has no build step and no server. Everything it needs, including the abcjs score renderer in `vendor/`, is in the repository, so it works offline. Only the web fonts come from Google Fonts, and without a connection the browser uses its own fonts instead. To carry the app to a tablet or phone, run `npm run build`, which writes it into one file, `dist/ago-exam-prep.html`, with abcjs included, so its scores also render offline.
 
-To publish it with GitHub Pages, open the repository's **Settings → Pages**, set the source to _Deploy from a branch_, and choose branch `main` and folder `/ (root)`. GitHub then publishes the site at `https://<user>.github.io/ago-exam-prep/` a minute or two after each push to `main`. No workflow is needed, because the site is just the repository's files.
+To publish it with GitHub Pages, open the repository's **Settings → Pages**, set the source to _Deploy from a branch_, and choose branch `main` and folder `/ (root)`. GitHub then publishes the site at `https://<user>.github.io/ago-exam-prep/` after each push to `main`. No workflow is needed, because the site is just the repository's files.
 
 The app keeps your progress (quiz history, streak, review schedule, and chosen level) in the browser's `localStorage`, under keys that start with `agoprep:`. The progress stays on that device and browser, and clearing the site's data resets it.
 
@@ -16,7 +16,7 @@ The app keeps your progress (quiz history, streak, review schedule, and chosen l
 
 Each exam except the SPC has a daily quiz of 12 questions, built only from that exam's written and ear items. The SPC has none, because the whole exam is played at the console.
 
-Up to half of a quiz comes from a bank of 297 knowledge questions, for the exams whose requirements ask for that knowledge. The ChM draws on chant, hymnody, liturgy, choir training, and choral repertoire, and for general musical knowledge (item Ch10) on music history, organ history, organ repertoire, and performance practice. The AAGO uses registration and organ repertoire (item A11) as well as theory and fugue, the FAGO uses counterpoint and orchestration, and the CAGO uses theory and fugue. The rest of the quiz is generated drills, some with organ-tone playback. For the CAGO (items C9–C13), the drills cover missing-tone two-part dictation, cadences, chord qualities, non-chord tones, fugue answers and entry keys, figured bass, and binary and ternary form. The AAGO drills (A8–A12) add suspension types (4–3, 7–6, 9–8, and 2–3), musical forms, ear tests, and the pitches of mutation stops. The ChM quiz adds chant modes, two-part dictation, and ear tests to the knowledge questions. The FAGO drills (F7–F12) cover motion in first-species counterpoint (parallels, direct 5ths and octaves, dissonance), fugue answers, dictation, orchestral transpositions, and instrument ranges. Every drill in a level's quiz trains one of that level's written or ear items, and `test/smoke.js` checks this against each drill's list of the items it trains.
+Up to half of a quiz comes from a bank of 297 knowledge questions, for the exams whose requirements ask for that knowledge. The ChM draws on chant, hymnody, liturgy, choir training, and choral repertoire, and for general musical knowledge (item Ch10) on music history, organ history, organ repertoire, and performance practice. The AAGO uses registration and organ repertoire (item A11) as well as theory and fugue, the FAGO uses counterpoint and orchestration, and the CAGO uses theory and fugue. The rest of the quiz is drills, which are short questions that the app generates and grades itself. Some drills play their question as organ tones. For the CAGO (items C9–C13), the drills cover missing-tone two-part dictation, cadences, chord qualities, non-chord tones, fugue answers and entry keys, figured bass, and binary and ternary form. The AAGO drills (A8–A12) add suspension types (4–3, 7–6, 9–8, and 2–3), musical forms, ear tests, and the pitches of mutation stops. The ChM quiz adds chant modes, two-part dictation, and ear tests to the knowledge questions. The FAGO drills (F7–F12) cover motion in first-species counterpoint (parallels, direct 5ths and octaves, dissonance), fugue answers, dictation, orchestral transpositions, and instrument ranges. Every drill in a level's quiz trains one of that level's written or ear items, and `test/smoke.js` checks this against each drill's list of the items it trains.
 
 A question you miss comes back the next day. After each right answer in a row, it waits longer before returning: 3, 7, 16, 35, and then 90 days. Reviews fill at most half of a quiz's knowledge questions, so new ones keep appearing. No question is asked twice on one day, even in extra rounds, and two questions that look alike (such as the reciting tones of two modes) are never in the same quiz. When no new or due question is left, drills fill the gap.
 
@@ -36,9 +36,9 @@ Each daily drill in `js/drills.js` cites the rule it applies and the 2027 exam i
 
 ## How the music is generated
 
-`js/harmony.js` builds functional progressions, including cadential 6/4 chords, applied dominants, and pivot-chord modulations, in phrases of varying length. It voices them in four parts by dynamic programming over voice-leading costs. It rejects outright any voicing with parallel 5ths or octaves, hidden 5ths or octaves in the outer voices approached by a leap in the soprano, augmented melodic intervals, a leading tone that doesn't rise in an outer voice, an unresolved 7th, a doubled leading tone, crossing or overlapping voices, or upper voices more than an octave apart. `test/check_voicing.js` checks each of these on 200 passages with its own code. The upper voices are then decorated with passing tones, neighbor tones, and prepared 4–3, 7–6, and 9–8 suspensions. Figured-bass figures are worked out from the voiced chord against the key signature.
+`js/harmony.js` builds functional progressions, including cadential 6/4 chords, applied dominants, and pivot-chord modulations, in phrases of varying length. It voices them in four parts (soprano, alto, tenor, and bass) by dynamic programming over voice-leading costs. It rejects outright any voicing with parallel 5ths or octaves, hidden 5ths or octaves in the outer voices approached by a leap in the soprano, augmented melodic intervals, a leading tone that doesn't rise in an outer voice, an unresolved 7th, a doubled leading tone, crossing or overlapping voices, or upper voices more than an octave apart. `test/check_voicing.js` checks each of these on 200 passages with its own code. The upper voices are then decorated with passing tones, neighbor tones, and prepared 4–3, 7–6, and 9–8 suspensions. Figured-bass figures are worked out from the voiced chord against the key signature.
 
-Fugue answers are computed from the subject. A real answer moves the subject up a perfect 5th. A tonal answer answers ^5 with ^1 (and ^1 with ^5), then changes over to the dominant at the first leap after the head of the subject. `test/music.js` checks both rules from the pitches of every subject in every key it uses.
+Fugue answers are computed from the subject. A real answer moves the subject up a perfect 5th. A tonal answer answers scale degree 5 with scale degree 1 (and 1 with 5), then changes over to the dominant at the first leap after the head of the subject. `test/music.js` checks both rules from the pitches of every subject in every key it uses.
 
 ## Editing the content
 
@@ -60,20 +60,11 @@ After a change that alters the exercises on purpose, run `node test/golden.js --
 
 ## Files
 
-| Path                        | Contents                                                        |
-| --------------------------- | --------------------------------------------------------------- |
-| `js/theory.js`              | pitches, keys, intervals, chord spelling, seeded RNG            |
-| `js/harmony.js`             | progression grammar, SATB voicing, figured bass, ABC output     |
-| `js/generators.js`          | exam-item exercise generators                                   |
-| `js/drills.js`              | auto-graded daily drills                                        |
-| `js/levels.js`              | 2027 requirements, study advice, daily mix per level            |
-| `js/facts.js`               | the knowledge-question bank (original wording)                  |
-| `js/quiz.js`                | which knowledge questions go into a quiz, and spaced repetition |
-| `js/audio.js`               | small additive organ synth (Web Audio)                          |
-| `js/app.js`                 | interface                                                       |
-| `vendor/abcjs-basic-min.js` | abcjs, renders ABC notation as scores                           |
-| `scripts/build-single.py`   | single-file build                                               |
-| `test/`                     | tests and the screenshot script                                 |
+The music code is in two files. `js/theory.js` handles pitches, keys, intervals, and chord spelling, and holds the seeded random number generator. `js/harmony.js` builds progressions, voices them in four parts, works out figured bass, and writes the result in ABC notation, a plain-text music format that `vendor/abcjs-basic-min.js` (abcjs) renders as scores.
+
+The exercises for exam items come from `js/generators.js`, and the self-graded daily drills from `js/drills.js`. The 2027 requirements, the study advice, and each level's daily mix are in `js/levels.js`. The knowledge questions are in `js/facts.js`, and `js/quiz.js` picks which of them go into a quiz and schedules their reviews. `js/audio.js` is a small additive synthesizer that plays organ tones with the Web Audio API, and `js/app.js` draws the interface and handles input.
+
+`scripts/build-single.py` writes the single-file build, and `test/` holds the tests and the screenshot script.
 
 ## Past exams and copyright
 
