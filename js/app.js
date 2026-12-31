@@ -67,6 +67,8 @@
     if (q.src) out.push(cite("Source", q.src));
     // a question's answer counts as verified only once someone has checked it against the source
     if (q.factId) out.push(cite("Checked", q.checked || "not yet checked against the source"));
+    // a check against some other, freely available source is shown separately, because it is weaker evidence
+    if (q.crossChecked) out.push(cite("Checked elsewhere", q.crossChecked));
     if (q.trains) out.push(cite("Exam items", q.trains + ", per ", reqLink()));
     return out;
   }
@@ -154,6 +156,7 @@
       explain: f.explain,
       src: f.src,
       checked: f.checked,
+      crossChecked: f.crossChecked,
       factId: f.id,
     };
   }

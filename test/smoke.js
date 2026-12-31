@@ -53,6 +53,11 @@ for (const f of AGO_FACTS) {
   // checked, when present, records who checked the answer against the source and when: "YYYY-MM-DD, <who>"
   if (f.checked !== undefined && !/^\d{4}-\d{2}-\d{2}, \S/.test(f.checked))
     problems.push(f.id + ': checked should read "YYYY-MM-DD, <who>", not ' + JSON.stringify(f.checked));
+  // crossChecked records a check against a source other than src: "YYYY-MM-DD, <who>, against <source>"
+  if (f.crossChecked !== undefined && !/^\d{4}-\d{2}-\d{2}, [^,]+, against \S/.test(f.crossChecked))
+    problems.push(
+      f.id + ': crossChecked should read "YYYY-MM-DD, <who>, against <source>", not ' + JSON.stringify(f.crossChecked),
+    );
 }
 const topics = new Set(AGO_FACTS.map((f) => f.topic));
 for (const [L, mix] of Object.entries(AGO_LEVELS.DAILY)) {
@@ -136,6 +141,29 @@ for (const topic of topics) if (!reachable.has(topic)) problems.push("no quiz or
   expect(quizLength, "README.md", "the quiz length");
   if (quizLength && appQuizLength && quizLength[1] !== appQuizLength[1])
     problems.push("README.md says " + quizLength[1] + " questions a quiz; js/app.js has " + appQuizLength[1]);
+  // how many registration and organ-repertoire questions were checked against free sources, and how many are unchecked
+  const aagoTopics = AGO_FACTS.filter((f) => f.topic === "registration" || f.topic === "organ-rep");
+  const crossCount = readme.match(/so (\d+) of the (\d+) registration and organ-repertoire questions/);
+  expect(crossCount, "README.md", "how many AAGO questions were checked against free sources");
+  if (crossCount) {
+    const crossChecked = aagoTopics.filter((f) => f.crossChecked).length;
+    if (+crossCount[1] !== crossChecked || +crossCount[2] !== aagoTopics.length)
+      problems.push(
+        "README.md says " +
+          crossCount[1] +
+          " of " +
+          crossCount[2] +
+          "; js/facts.js has " +
+          crossChecked +
+          " of " +
+          aagoTopics.length,
+      );
+  }
+  const uncheckedCount = readme.match(/The other (\d+) questions, including/);
+  const unchecked = AGO_FACTS.filter((f) => !f.checked && !f.crossChecked).length;
+  expect(uncheckedCount, "README.md", "how many questions are unchecked");
+  if (uncheckedCount && +uncheckedCount[1] !== unchecked)
+    problems.push("README.md says " + uncheckedCount[1] + " questions are unchecked; js/facts.js has " + unchecked);
 }
 
 // every level links its AGO resources page and says who may take it
