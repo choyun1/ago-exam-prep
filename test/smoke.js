@@ -141,9 +141,9 @@ for (const topic of topics) if (!reachable.has(topic)) problems.push("no quiz or
   expect(quizLength, "README.md", "the quiz length");
   if (quizLength && appQuizLength && quizLength[1] !== appQuizLength[1])
     problems.push("README.md says " + quizLength[1] + " questions a quiz; js/app.js has " + appQuizLength[1]);
-  // how many registration and organ-repertoire questions were checked against free sources, and how many are unchecked
-  const aagoTopics = AGO_FACTS.filter((f) => f.topic === "registration" || f.topic === "organ-rep");
-  const crossCount = readme.match(/so (\d+) of the (\d+) registration and organ-repertoire questions/);
+  // how many of the AAGO quiz's questions (registration, organ repertoire, theory, fugue) were checked against free sources, and how many are unchecked
+  const aagoTopics = AGO_FACTS.filter((f) => ["registration", "organ-rep", "theory", "fugue"].includes(f.topic));
+  const crossCount = readme.match(/so (\d+) of the (\d+) questions the AAGO quiz uses/);
   expect(crossCount, "README.md", "how many AAGO questions were checked against free sources");
   if (crossCount) {
     const crossChecked = aagoTopics.filter((f) => f.crossChecked).length;
