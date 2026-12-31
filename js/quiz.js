@@ -103,8 +103,11 @@
     return out;
   }
 
-  // the new review record after answering; `rec` is the old one (undefined for a new question)
+  // the new review record after answering; `rec` is the old one (undefined for a new question). Only the first answer
+  // of a day counts: a question answered again the same day (a retaken quiz, or the same question under Exam items)
+  // keeps its record, because the second try comes right after seeing the answer and says little about memory.
   function grade(rec, correct, today) {
+    if (rec && rec.seen === today) return rec;
     const box = correct ? (rec ? Math.min(rec.box + 1, INTERVALS.length - 1) : 1) : 0;
     return { box, due: addDays(today, INTERVALS[box]), seen: today };
   }

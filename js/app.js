@@ -181,19 +181,27 @@
     return TOPIC_LABELS[t] || t;
   }
 
-  function buildQuiz(seedStr, lvl) {
-    const r = T.rng(T.hashString(seedStr));
+  // pinnedIds: the knowledge questions to use instead of picking them, so that today's quiz stays the same quiz when
+  // it is opened again. Facts, drills, and the order each draw from their own random stream, so pinning the facts
+  // leaves the drills and the order as they were.
+  function buildQuiz(seedStr, lvl, pinnedIds) {
+    const factRandom = T.rng(T.hashString(seedStr + ":facts"));
+    const drillRandom = T.rng(T.hashString(seedStr + ":drills"));
+    const orderRandom = T.rng(T.hashString(seedStr + ":order"));
     const mix = DAILY[lvl];
     const nFacts = FACTS.length && mix.facts.length ? Math.round(QUIZ_LEN / 2) : 0;
     // fewer than nFacts when nothing new or due is left; drills fill the rest rather than repeating questions
-    const qs = Quiz.pickFacts(r, FACTS, nFacts, mix.facts, srs(), todayStr()).map((f) => factToQ(f, r));
+    const facts = pinnedIds
+      ? pinnedIds.map((id) => FACTS.find((f) => f.id === id)).filter(Boolean)
+      : Quiz.pickFacts(factRandom, FACTS, nFacts, mix.facts, srs(), todayStr());
+    const qs = facts.map((f) => factToQ(f, orderRandom));
     // a drill can come out the same twice (e.g. the same key signature), so skip exact repeats within a quiz
     const seen = new Set();
     let tries = 0;
     while (qs.length < QUIZ_LEN && tries++ < QUIZ_LEN * 20) {
-      const kind = r.weighted(mix.drills);
+      const kind = drillRandom.weighted(mix.drills);
       try {
-        const drill = Drills.D[kind](r);
+        const drill = Drills.D[kind](drillRandom);
         const key = JSON.stringify([drill.q, drill.abc, drill.audio, drill.choices[drill.answer]]);
         if (seen.has(key) && tries < QUIZ_LEN * 10) continue;
         seen.add(key);
@@ -202,7 +210,20 @@
         console.warn(kind, e);
       }
     }
-    return r.shuffle(qs);
+    return { qs: orderRandom.shuffle(qs), factIds: facts.map((f) => f.id) };
+  }
+
+  // Today's quiz for each level, kept so that leaving the quiz and coming back (or reloading) opens the same questions
+  // where you left off, instead of a new quiz: { [level]: { date, factIds, progress } }, where progress is
+  // { i, right, byKind, marks } while the quiz is unfinished and null once it is finished.
+  function savedDaily(lvl, date) {
+    const saved = store.get("dailyQuiz", {})[lvl];
+    return saved && saved.date === date ? saved : null;
+  }
+  function saveDaily(lvl, record) {
+    const all = store.get("dailyQuiz", {});
+    all[lvl] = record;
+    store.set("dailyQuiz", all);
   }
 
   // ---------- daily view ----------
@@ -241,10 +262,18 @@
     const date = todayStr();
     const seed = "daily:" + date + ":" + level + (extraSeed ? ":" + extraSeed : "");
     const done = history().find((x) => x.date === date && x.level === level && !extraSeed);
-    const qs = buildQuiz(seed, level);
-    let i = 0,
-      right = 0;
-    const byKind = {};
+    const saved = extraSeed ? null : savedDaily(level, date);
+    const built = buildQuiz(seed, level, saved && saved.factIds);
+    const qs = built.qs;
+    const progressSaved = saved && saved.progress && saved.progress.i < qs.length ? saved.progress : null;
+    let i = progressSaved ? progressSaved.i : 0,
+      right = progressSaved ? progressSaved.right : 0;
+    const byKind = progressSaved ? progressSaved.byKind : {};
+    const marks = progressSaved ? progressSaved.marks.slice(0, i) : [];
+    const saveProgress = (progress) => {
+      if (!extraSeed) saveDaily(level, { date, factIds: built.factIds, progress });
+    };
+    if (!saved) saveProgress({ i: 0, right: 0, byKind: {}, marks: [] });
     const head = h(
       "div",
       { class: "view-head" },
@@ -274,10 +303,14 @@
     const progress = h(
       "div",
       { class: "pips" },
-      qs.map(() => h("span", { class: "pip" })),
+      qs.map((q, j) => h("span", { class: "pip" + (marks[j] ? " " + marks[j] : "") })),
     );
     const stage = h("div", { class: "stage" });
     main.append(head);
+    const startExtraRound = () => {
+      main.innerHTML = "";
+      viewDaily(main, String(Date.now()));
+    };
     if (done && !extraSeed)
       main.append(
         h(
@@ -287,7 +320,8 @@
             done.right +
             "/" +
             done.n +
-            "). You can retake it or start an extra round below.",
+            "). You can retake it below, and a retake doesn't change when its questions come back. You can also start an extra round with new questions. ",
+          h("button", { class: "btn", id: "extra-round-top", onclick: startExtraRound }, "Extra round"),
         ),
       );
     if (DAILY[level].note) main.append(h("p", { class: "note" }, DAILY[level].note));
@@ -336,6 +370,8 @@
                 ev.currentTarget.classList.add(correct ? "right" : "wrong");
                 opts.children[q.answer].classList.add("right");
                 progress.children[i].classList.add(correct ? "ok" : "miss");
+                marks[i] = correct ? "ok" : "miss";
+                saveProgress({ i: i + 1, right, byKind, marks });
                 feedback.hidden = false;
                 feedback.className = "feedback " + (correct ? "ok" : "miss");
                 feedback.append(h("strong", {}, correct ? "Correct. " : "Not quite. "), q.explain || "");
@@ -375,6 +411,7 @@
         if (idx >= 0) hist[idx] = rec;
         else hist.push(rec);
       } else hist.push({ date, level, right, n: qs.length, byKind, extra: true });
+      saveProgress(null);
       store.set("history", hist.slice(-400));
       stage.innerHTML = "";
       stage.append(
@@ -398,10 +435,7 @@
               {
                 class: "btn primary",
                 id: "extra-round",
-                onclick: () => {
-                  main.innerHTML = "";
-                  viewDaily(main, String(Date.now()));
-                },
+                onclick: startExtraRound,
               },
               "Extra round",
             ),

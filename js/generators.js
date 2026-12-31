@@ -138,14 +138,22 @@
     eventsByVoice.forEach((list, voiceIndex) => {
       if (which && !which.includes(voiceIndex)) return;
       let position = 0;
+      // A tied note is held into the next note of the same pitch instead of being struck again, so a suspension
+      // sounds held, as the score writes it. heldNote is the note a tie carries on, and heldEighths its length so far.
+      let heldNote = null,
+        heldEighths = 0;
       list.forEach((event) => {
-        if (event.n)
-          notes.push({
-            midi: T.midi(event.n),
-            start: position * secondsPerEighth,
-            dur: event.dur * secondsPerEighth * 0.96,
-            voice: voiceIndex,
-          });
+        const midiNumber = event.n ? T.midi(event.n) : null;
+        if (heldNote && heldNote.midi === midiNumber) {
+          heldEighths += event.dur;
+          heldNote.dur = heldEighths * secondsPerEighth * 0.96;
+        } else if (event.n) {
+          heldNote = { midi: midiNumber, start: position * secondsPerEighth, dur: 0, voice: voiceIndex };
+          heldEighths = event.dur;
+          heldNote.dur = heldEighths * secondsPerEighth * 0.96;
+          notes.push(heldNote);
+        }
+        if (!event.tie || !event.n) heldNote = null;
         position += event.dur;
       });
     });
@@ -477,9 +485,13 @@
     const first = voiced.phrases[0].cadence;
     const questions = [
       { q: "What is the meter?", choices: ["4/4", "3/4", "6/8"], answer: ["4/4", "3/4", "6/8"].indexOf(meter) },
-      { q: "Mode of the excerpt?", choices: ["Major", "Minor"], answer: key.mode === "major" ? 0 : 1 },
       {
-        q: "Cadence at the end of the first phrase?",
+        q: "Is the excerpt in a major or a minor key?",
+        choices: ["Major", "Minor"],
+        answer: key.mode === "major" ? 0 : 1,
+      },
+      {
+        q: "Which cadence ends the first phrase?",
         choices: ["Perfect authentic", "Imperfect authentic", "Half", "Deceptive"],
         answer: ["PAC", "IAC", "HC", "DC"].indexOf(first),
       },
@@ -518,7 +530,7 @@
       const choices = r.shuffle([chord.sym].concat(others));
       questions.push({
         q:
-          "What is the harmony at 1. (bar " +
+          "What is the harmony at the note marked 1 (bar " +
           (spot.t / barLen + 1) +
           ")" +
           (chord.key !== key ? " (in " + T.keyShort(chord.key) + ")" : "") +

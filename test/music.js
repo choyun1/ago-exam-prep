@@ -252,6 +252,71 @@ for (let s = 1; s <= 150; s++) {
 }
 if (susCount < 50) fail("suspension", "only " + susCount + " suspensions in 150 passages; expected more");
 
+// ---- 4. Tied notes sound once, held, in every generator's and drill's audio ----
+// The score ties a suspension's preparation into the dissonance, so the audio must not strike it again. A drill's
+// suspension example has two notes in each voice once the tied pair is joined: four notes in all.
+for (let s = 1; s <= 60; s++) {
+  const drill = Drills.D.suspensionType(T.rng(s));
+  if (drill.audio.notes.length !== 4)
+    fail("tied audio", "suspension drill seed " + s + ": " + drill.audio.notes.length + " notes instead of 4");
+}
+// In a decorated passage, a note tied into the next must reach that next note's end as one sound.
+for (let s = 1; s <= 60; s++) {
+  const r = T.rng(s * 53);
+  const key = T.mkKey("C", 0, "major");
+  const p = H.makePassage({ seed: r, key, phrases: [{ cadence: "HC" }, { cadence: "PAC" }], meter: "4/4" });
+  if (!p) continue;
+  const ev = H.toEvents(p, { passing: 0.3, neighbor: 0.2, suspension: 0.8 }, r);
+  const audio = Gen.audioFrom(ev, 60); // 60 per quarter, so an eighth lasts 0.5 s
+  ev.forEach((list, voice) => {
+    let position = 0;
+    list.forEach((event, k) => {
+      const next = list[k + 1];
+      if (event.tie && next && T.midi(next.n) === T.midi(event.n)) {
+        const sounding = audio.notes.filter((n) => n.voice === voice && n.start <= position * 0.5 + 1e-9);
+        const held = sounding[sounding.length - 1];
+        const struckAgain = audio.notes.some(
+          (n) => n.voice === voice && Math.abs(n.start - (position + event.dur) * 0.5) < 1e-9,
+        );
+        if (struckAgain || !held || held.start + held.dur < (position + event.dur + next.dur) * 0.5 * 0.9)
+          fail("tied audio", "passage seed " + s + ", voice " + voice + ": a tied note is struck again");
+      }
+      position += event.dur;
+    });
+  });
+}
+
+// ---- 5. Drill answers have one right choice ----
+// First species: an "Allowed" move must also keep the upper voice to the melodic intervals first species allows
+// (a 2nd, 3rd, perfect 4th or 5th, ascending minor 6th, or octave) and must not move a 5th to a 12th.
+for (let s = 1; s <= 400; s++) {
+  const drill = Drills.D.speciesMotion(T.rng(s));
+  if (drill.choices[drill.answer] !== "Allowed") continue;
+  const byStart = (t) =>
+    drill.audio.notes
+      .filter((n) => n.start === t)
+      .map((n) => n.midi)
+      .sort((x, y) => x - y);
+  const times = [...new Set(drill.audio.notes.map((n) => n.start))].sort((x, y) => x - y);
+  const [lower1, upper1] = byStart(times[0]),
+    [lower2, upper2] = byStart(times[1]);
+  const leap = Math.abs(upper2 - upper1);
+  const leapOk = [0, 1, 2, 3, 4, 5, 7, 12].includes(leap) || upper2 - upper1 === 8;
+  const fifths = (upper1 - lower1) % 12 === 7 && (upper2 - lower2) % 12 === 7;
+  if (!leapOk || fifths) fail("species", "seed " + s + ": 'Allowed' with a leap of " + leap + " semitones or two 5ths");
+}
+// The non-chord-tone choices name the upper and the lower neighbor apart, so neither is also right for the other.
+for (let s = 1; s <= 100; s++) {
+  const drill = Drills.D.nonChordTone(T.rng(s));
+  if (drill.choices.includes("Neighbor tone"))
+    fail("one answer", "nonChordTone seed " + s + " offers a plain neighbor tone");
+}
+// A manual Quint can be 5⅓′ or 2⅔′, so the stop-pitch question never asks for it.
+for (let s = 1; s <= 200; s++) {
+  const drill = Drills.D.mutation(T.rng(s));
+  if (/Quint/.test(drill.q)) fail("one answer", "mutation seed " + s + " asks for the pitch of a Quint");
+}
+
 const kinds = Object.keys(failures);
 console.log({
   scoresChecked: generated,
