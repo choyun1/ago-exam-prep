@@ -73,6 +73,15 @@ for (const x of results) {
 const legacy = { box: 2, due: "2026-11-05" }; // right twice, last asked Nov 2 (old box 2 waited 3 days)
 if (Quiz.lastSeen(legacy) !== "2026-11-02") problems.push("lastSeen for old records: " + Quiz.lastSeen(legacy));
 
+// Only the first answer of a day counts: answering again the same day (a retaken quiz) leaves the record as it was,
+// and the app's note on retakes says so.
+const firstTry = grade(undefined, false, "2026-11-10");
+const secondTry = grade(firstTry, true, "2026-11-10");
+if (secondTry.box !== 0 || secondTry.due !== "2026-11-11")
+  problems.push("a second answer the same day changed the record: " + JSON.stringify(secondTry));
+if (grade(firstTry, true, "2026-11-11").box !== 1)
+  problems.push("a right answer the next day did not move the question up");
+
 console.table(results);
 console.log({ problems: problems.length });
 if (problems.length) {

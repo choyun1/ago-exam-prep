@@ -163,7 +163,9 @@
   D.mutation = function (r) {
     const kind = r.int(3);
     if (kind === 0) {
-      const stop = r.pick(STOPS.slice(2));
+      // The quint is left out here: a manual Quint is often 2⅔′ as well as 5⅓′, so its question would have two right
+      // answers among the choices.
+      const stop = r.pick(STOPS.slice(2, 7));
       return {
         topic: "registration",
         kind: "Registration",
@@ -440,13 +442,14 @@
       ],
       why: "approached and left by step in the same direction",
     },
-    "Neighbor tone": {
+    // "Upper", because a plain "Neighbor tone" would also be a right answer for the lower neighbor
+    "Upper neighbor tone": {
       mel: [
         [4, 2],
         [5, 2, 1],
         [4, 4],
       ],
-      why: "a step away from a chord tone and back to the same note",
+      why: "a step up from a chord tone and back down to it",
     },
     "Lower neighbor tone": {
       mel: [
@@ -782,6 +785,19 @@
       const lowerMove = Math.sign(T.midi(lower2) - T.midi(lower1)),
         upperMove = Math.sign(T.midi(upper2) - T.midi(upper1));
       const similar = lowerMove !== 0 && lowerMove === upperMove;
+      // Only the rule the question names may be broken, so skip passages that break another one. The upper voice may
+      // move only by a melodic interval first species allows (Jeppesen, Counterpoint, first species): a 2nd, 3rd,
+      // perfect 4th, perfect 5th, ascending minor 6th, or octave, or stay where it is; never a tritone, 7th, or more
+      // than an octave. Two 5ths or two octaves in a row are forbidden even in contrary motion (a 5th to a 12th),
+      // which none of the answers names, so those are skipped too.
+      const leapSteps = Math.abs(T.dia(upper2) - T.dia(upper1)),
+        leapSemitones = T.midi(upper2) - T.midi(upper1);
+      const leapAllowed =
+        (leapSteps <= 4 && Math.abs(leapSemitones) !== 6) ||
+        (leapSteps === 5 && leapSemitones === 8) ||
+        (leapSteps === 7 && Math.abs(leapSemitones) === 12);
+      if (!leapAllowed) continue;
+      if (!similar && kind1 === kind2 && (kind1 === "P5" || kind1 === "P8")) continue;
       const got =
         kind2 === "dis"
           ? "Dissonant interval"
